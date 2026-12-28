@@ -8,5 +8,8 @@ void at_poll(void);
 int at_busy(void);
 void at_paint_stack(void);
 int at_write(void *packet);
+extern unsigned char ota_kept; /* the original firmware is still in the update slot: no update */
+void ota_prepare(void);
+unsigned int ota_window(void); /* seconds left to start an update */
 unsigned int at_baud(void);
 unsigned char at_power(void);

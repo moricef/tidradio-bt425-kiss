@@ -5,6 +5,7 @@
 u32 now_us; int button, led, slept, writes, linked, mask; volatile u8 isUartTxDone = 1;
 int at_busy(void) { return 0; }
 u8 at_power(void) { return 0; }
+u8 ota_kept;
 void at_poll(void) {}
 void at_paint_stack(void) {}
 static void run(u32 ms) { while (ms--) { now_us += 1000; power_poll(); } }
@@ -21,7 +22,8 @@ int main(void) {
 		boot(starts[i]); assert(led && !slept && !try_ota());        /* waking press */
 		button = 1; run(200); assert(!slept); button = 0; run(700); assert(slept && !led); /* short press */
 		boot(starts[i]); button = 1; run(10); button = 0; run(700); assert(!slept);        /* bounce */
-		boot(starts[i]); button = 1; run(3200); assert(try_ota()); button = 0; run(3000);
+		boot(starts[i]); button = 1; run(3200); assert(try_ota() && ota_window());
+		ota_kept = 1; assert(!try_ota()); ota_kept = 0; button = 0; run(3000);
 		assert(!slept && try_ota()); int lo = 0, hi = 0;
 		for (int k = 0; k < 2000; k++) { run(1); led ? hi++ : lo++; } assert(lo > 800 && hi > 800);
 		run(118000); assert(!try_ota() && led && !slept);             /* window closes */

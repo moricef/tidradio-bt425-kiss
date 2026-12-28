@@ -23,6 +23,8 @@ For the JieLi version, see [PACKET-P/tidradio-bl1-kiss](https://github.com/PACKE
 - short press: on / off; 3 s press while on: accept an update for 2 minutes (blue LED blinks)
 - sleeps between advertisements while nothing is connected
 
+- from 1.4: after an installation over the original firmware, keeps it until `AT+FREE`, so that it can be backed up
+
 One connection at a time. Not included: AT commands from the radio side, battery level, sleep while connected.
 
 ## Verified on the adapter
@@ -30,6 +32,8 @@ One connection at a time. Not included: AT commands from the radio side, battery
 - receive and transmit with APRS Connect and a Quansheng UV-K1 (firmware 1.1)
 - original to 1.3, and 1.3 to original, over Bluetooth with the case closed
 - AT commands, saved settings, repeated connections
+
+Version 1.4 and the web page have only been tested with a simulated adapter so far.
 
 Power consumption has not been measured, and no other APRS receiver has confirmed the transmitted frames.
 
@@ -54,8 +58,8 @@ The chip holds the value `0x10000000` at OTP address `0x3FB4`. Telink's public B
 a code there, and restarts forever on this one. The original firmware accepts both.
 
 The image that runs on our adapter has a small patch for this check. We have not confirmed that Telink's licence
-allows it, so neither the patch nor the image is published here. `build.sh` therefore stops after building and checking
-the ELF file, and `ota.py` refuses an image that would not start.
+allows it, so neither the patch nor the image is in this source tree. Without the patch (`private/accept_code.py`),
+`build.sh` stops after building and checking the ELF file, and `ota.py` refuses an image that would not start.
 
 ## Build and test
 
@@ -70,6 +74,20 @@ tests/run.sh    # host tests, no hardware or SDK needed
 - `tc_ble_simple_sdk`: the same repository at V3.4.2.2, for `check_fw`
 - `tc32`: Telink's tc32-elf-gcc 4.5.1
 
+## Web page
+
+`web/` installs and updates the firmware from Chrome or Edge, saves the original firmware, puts it back, and changes the
+name and baud rate. The original firmware can't be read before it is replaced: the page reads it back right after.
+
+```sh
+web/build.sh [IMAGE...]     # without an image, the user chooses a file
+python3 -m http.server -b 127.0.0.1 -d build/web 8000
+```
+
+Open <http://localhost:8000>, or <http://localhost:8000/?demo> for a simulated adapter. Chrome on Linux may need
+`chrome://flags/#enable-experimental-web-platform-features`. Tests: `node --test tests/web.test.mjs tests/page.test.mjs`
+(the second needs Chromium).
+
 ## Tools (Linux, BlueZ, python3-dbus)
 
 ```sh
@@ -77,8 +95,8 @@ tests/run.sh    # host tests, no hardware or SDK needed
 /usr/bin/python3 tools/at.py ADDRESS 'AT+GMR' 'AT+NAME?'   # settings
 ```
 
-The original firmware accepts an update without pairing or a button press. To go back to it you need a backup of its
-flash, which we cannot distribute.
+The original firmware accepts an update without pairing or a button press. To go back to it you need a backup, which we
+cannot distribute: the web page makes one when it installs version 1.4 or later.
 
 `tools/dump.py` and `tools/flash.py` read and write the flash through the SWS pad, with
 [selvalt7/esp32-telink-swire-programmer](https://github.com/selvalt7/esp32-telink-swire-programmer) on an ESP32.
@@ -92,6 +110,9 @@ If the chip stops answering on SWS, pull `RESETB` low for a second while the too
 `AT`, `AT+GMR`, `AT+NAME?`, `AT+NAME=…` (18 ASCII characters), `AT+BAUD?`, `AT+BAUD=0..9`, `AT+RFPW?`,
 `AT+RFPW=0..39` (24 = 2.9 dBm by default), `AT+LBDADDR?`, `AT+STACK?`, `AT+RST`, `AT+RESTORE`.
 
+From 1.4: `AT+OTA?` (seconds left in the update window, then 1 if the original firmware is kept), `AT+DUMP` (reads it, in
+blocks of a 16-bit number and 16 bytes), `AT+FREE` (removes it and restarts). Updates are refused while it is kept.
+
 Baud codes are those of the original: 2 = 9600, 3 = 14400, 4 = 19200, 5 = 38400, 6 = 57600, 7 = 115200, 8 = 256000,
 9 = 460800, 0 = 576000, 1 = 1000000. Changes apply after `AT+RST`.
 
@@ -99,6 +120,8 @@ Baud codes are those of the original: 2 = 9600, 3 = 14400, 4 = 19200, 5 = 38400,
 
 Apache License 2.0, see [LICENSE](LICENSE). `sdk.patch` modifies Telink's SDK sources (Apache 2.0, copyright Telink
 Semiconductor), which are not included. The Bluetooth stack itself is a closed Telink library.
+
+The web page is adapted from [PACKET/P's](https://github.com/PACKET-P/tidradio-bl1-kiss) (MIT), see `web/licences/`.
 
 Thanks to [PACKET/P](https://github.com/PACKET-P/tidradio-bl1) for the notes on the original protocol. This project is not affiliated with
 TIDRADIO, Telink or PACKET/P.

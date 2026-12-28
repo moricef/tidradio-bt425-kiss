@@ -2,13 +2,18 @@
 #include <assert.h>
 #include <stdio.h>
 #include "at.c"
-u32 now_us; u8 flash[0x20000]; int reboots, erases;
+u32 now_us; u8 flash[0x20000]; int reboots, erases, cleared; u32 ota_program_offset;
+u32 ota_window(void) { return 7; }
+static u8 sent[ORIGINAL * 2]; static u32 total;
 static int enabled = 1, busy; static char got[256]; static int len;
 int at_enabled(void) { return enabled; }
 int blc_gatt_pushHandleValueNotify(int c, int h, u8 *p, int n) {
 	assert(c == 1 && h == AT_RX && n > 0 && n <= 20);
 	if (busy) { busy--; return 1; }
-	memcpy(got + len, p, n); len += n; got[len] = 0; return 0;
+	if (total + n <= sizeof sent) memcpy(sent + total, p, n);
+	total += n;
+	if (len + n < (int)sizeof got) { memcpy(got + len, p, n); len += n; got[len] = 0; }
+	return 0;
 }
 static const char *at(const char *cmd) {
 	int n = strlen(cmd); len = 0; got[0] = 0;
@@ -28,7 +33,7 @@ int main(void) {
 	memcpy(flash + 0x1F000, "\x66\x55\x44\x33\x22\x11", 6);
 	restart();
 	assert(at_baud() == 38400 && at_power() == 182 && !memcmp(at_scan, "\x08\x09K1 KISS", 9));
-	IS("AT\r\n", OK); IS("AT+GMR\r\n", "\r\n+VERSION: K1 KISS 1.3\r\n" OK);
+	IS("AT\r\n", OK); IS("AT+GMR\r\n", "\r\n+VERSION: K1 KISS 1.4\r\n" OK);
 	IS("AT+BAUD?\r\n", "\r\n+BAUD: 38400bps\r\n" OK); IS("AT+NAME?\r\n", "\r\n+NAME: K1 KISS\r\n" OK);
 	IS("AT+LBDADDR?\r\n", "\r\n+LBDADDR: 112233445566\r\n" OK); IS("AT+RFPW?\r\n", "\r\n+RFPW: 24\r\n" OK);
 	at_paint_stack(); stack_area[200] = 0; IS("AT+STACK?\r\n", "\r\n+STACK: 200\r\n" OK);
@@ -46,5 +51,31 @@ int main(void) {
 	enabled = 0; IS("AT\r\n", ""); assert(!at_busy()); enabled = 1; IS("AT\r\n", OK);
 	at("AT+BA"); at_reset(); IS("AT\r\n", OK); /* disconnected in the middle of a line */
 	for (u32 i = 0; i < 0x20000; i++) assert(flash[i] == 255 || (i >= SETTINGS && i < SETTINGS + 40) || (i >= 0x1F000 && i < 0x1F006));
-	puts("PASS AT: answers, errors, saved settings, damaged settings, restart, congestion, disconnect");
+	/* the original firmware left in the other slot by an installation */
+	for (ota_program_offset = 0; ota_program_offset <= 0x10000; ota_program_offset += 0x10000) {
+		u8 *slot = flash + ota_program_offset;
+		restart(); cleared = 0; ota_prepare(); assert(!ota_kept && cleared == 1);
+		IS("AT+OTA?\r\n", "\r\n+OTA: 7,0\r\n" OK); IS("AT+DUMP\r\n", ERR); IS("AT+FREE\r\n", ERR);
+		for (u32 i = 0; i < ORIGINAL; i++) slot[i] = i * 7 + (i >> 8);
+		memcpy(slot + 8, "\0NLT", 4); memcpy(slot + 24, "\xab\xab\0\0", 4);
+		ota_prepare(); assert(!ota_kept && cleared == 2);            /* another size: ours */
+		memcpy(slot + 24, "\xd4\xee\0\0", 4);
+		ota_prepare(); assert(ota_kept && cleared == 2);
+		IS("AT+OTA?\r\n", "\r\n+OTA: 7,1\r\n" OK);
+		const char head[] = "\r\n+DUMP: 61140\r\n" OK;
+		total = 0; at("AT+DUMP\r\n"); assert(at_busy());
+		for (int i = 0; i < 9000 && at_busy(); i++) { busy = i % 3 == 0; at_poll(); }
+		busy = 0; assert(!at_busy() && total == (ORIGINAL + 15) / 16 * 18 + strlen(head));
+		assert(!memcmp(sent, head, strlen(head)));
+		for (u32 i = 0; i < (ORIGINAL + 15) / 16; i++) {
+			u8 *b = sent + strlen(head) + 18 * i;
+			assert((b[0] | b[1] << 8) == (int)i && !memcmp(b + 2, slot + 16 * i, 16));
+		}
+		IS("AT\r\n", OK);
+		at("AT+DUMP\r\n"); at_reset(); assert(!at_busy()); IS("AT\r\n", OK);   /* disconnected */
+		erases = 0; IS("AT+FREE\r\n", OK); assert(erases == 1 && resetting && slot[0] == 255);
+		restart(); ota_prepare(); assert(!ota_kept && cleared == 3);
+		memset(slot, 255, 0xF000);
+	}
+	puts("PASS AT: answers, errors, saved settings, damaged settings, restart, congestion, disconnect, original kept");
 }

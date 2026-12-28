@@ -81,7 +81,9 @@
  
  
  	extern int controller_event_handler(u32 h, u8 *para, int n);
-@@ -478,6 +477,7 @@
+@@ -477,7 +476,8 @@
+-	bls_ota_clearNewFwDataArea(); //must
++	ota_prepare();
  	bls_ota_registerStartCmdCb(entry_ota_mode);
  	bls_ota_registerResultIndicateCb(show_ota_result);
  #endif

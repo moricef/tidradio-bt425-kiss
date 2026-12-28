@@ -30,7 +30,12 @@ static u32 second;
 
 int ota_write(void *packet)
 {
-	return window || updating ? otaWrite(packet) : 0;
+	return (window || updating) && !ota_kept ? otaWrite(packet) : 0;
+}
+
+u32 ota_window(void)
+{
+	return window;
 }
 
 void ota_started(void)

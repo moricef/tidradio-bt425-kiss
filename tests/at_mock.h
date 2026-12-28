@@ -5,7 +5,9 @@
 #define CFG_ADR_MAC_128K_FLASH 0x1F000
 extern u32 now_us;
 extern u8 flash[0x20000];
-extern int reboots, erases;
+extern int reboots, erases, cleared;
+extern u32 ota_program_offset;
+static inline void blc_ota_initOtaServer_module(void) { cleared++; }
 static inline u32 clock_time(void) { return now_us; }
 static inline int clock_time_exceed(u32 ref, u32 us) { return (u32)(now_us - ref) > us; }
 static inline void start_reboot(void) { reboots++; }

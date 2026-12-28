@@ -1,5 +1,5 @@
 /* Supported: AT, AT+GMR, AT+NAME?, AT+NAME=x, AT+BAUD?, AT+BAUD=0..9, AT+RFPW?, AT+RFPW=0..39,
- * AT+LBDADDR?, AT+STACK?, AT+RST, AT+RESTORE. Lines end with CR or LF. Codes and answer formats are those
+ * AT+LBDADDR?, AT+STACK?, AT+RST, AT+RESTORE, AT+OTA?, AT+DUMP, AT+FREE. Lines end with CR or LF. Codes and answer formats are those
  * of the original firmware. Name, rate and power apply after AT+RST. */
 #ifdef POWER_TEST
 #include "at_mock.h"
@@ -15,6 +15,7 @@
 #define SETTINGS 0xF000 /* last sector before 0x10000: outside both 60 KB firmware slots */
 #define MAGIC 0x3153314Bu
 #define RESET_US 400000
+#define ORIGINAL 61140u /* size of the original LT807 firmware */
 
 typedef struct {
 	u32 magic;
@@ -31,6 +32,22 @@ u8 at_name[NAME_MAX], at_scan[NAME_MAX + 2];
 static char line[40], out[64];
 static u8 line_len, line_ready, out_len, out_pos, resetting;
 static u32 reset_tick;
+
+/* After an installation over Bluetooth, the previous firmware is still in the other slot, less
+ * the first byte of its signature. If it is the original one, keep it until AT+FREE: AT+DUMP
+ * then is its owner's only chance to back it up without opening the case. */
+u8 ota_kept;
+static u32 dump_pos = ORIGINAL;
+
+void ota_prepare(void)
+{
+	u8 head[20]; /* from offset 8: signature, then the size at offset 24 */
+	flash_read_page(ota_program_offset + 8, sizeof(head), head);
+	ota_kept = head[1] == 'N' && head[2] == 'L' && head[3] == 'T' && head[16] == (ORIGINAL & 255) &&
+		   head[17] == ORIGINAL >> 8 && !head[18] && !head[19];
+	if (!ota_kept)
+		blc_ota_initOtaServer_module(); /* clears the slot */
+}
 
 static u32 checksum(const settings_t *s)
 {
@@ -74,11 +91,12 @@ void at_load(void)
 
 u32 at_baud(void) { return rates[saved.baud]; }
 u8 at_power(void) { return powers[saved.power]; }
-int at_busy(void) { return line_ready || out_pos < out_len || resetting; }
+int at_busy(void) { return line_ready || out_pos < out_len || resetting || dump_pos < ORIGINAL; }
 
 void at_reset(void)
 {
 	line_len = line_ready = out_len = out_pos = 0;
+	dump_pos = ORIGINAL;
 }
 
 /* Fill the unused stack with a pattern, to report later how much was never touched. */
@@ -183,7 +201,7 @@ static int run(const char *cmd)
 	if (!*cmd)
 		return 1;
 	if ((p = after(cmd, "+GMR")) && (!*p || *p == '?')) {
-		put("\r\n+VERSION: K1 KISS 1.3\r\n");
+		put("\r\n+VERSION: K1 KISS 1.4\r\n");
 		return 1;
 	}
 	if ((p = after(cmd, "+NAME"))) {
@@ -238,6 +256,24 @@ static int run(const char *cmd)
 		put("\r\n");
 		return 1;
 	}
+	if (after(cmd, "+OTA?")) { /* seconds left, original firmware kept */
+		put("\r\n+OTA: ");
+		put_num(ota_window());
+		put(ota_kept ? ",1\r\n" : ",0\r\n");
+		return 1;
+	}
+	if ((p = after(cmd, "+DUMP")) && !*p && ota_kept) { /* follows the OK: 16-bit block number, 16 bytes */
+		put("\r\n+DUMP: ");
+		put_num(ORIGINAL);
+		put("\r\n");
+		dump_pos = 0;
+		return 1;
+	}
+	if ((p = after(cmd, "+FREE")) && !*p && ota_kept) {
+		flash_erase_sector(ota_program_offset); /* the rest goes at the next start */
+		resetting = 1;
+		return 1;
+	}
 	if ((p = after(cmd, "+RESTORE")) && !*p) {
 		defaults(&next);
 		if (!store())
@@ -274,7 +310,7 @@ int at_write(void *packet)
 
 void at_poll(void)
 {
-	if (line_ready && out_pos == out_len && !resetting) {
+	if (line_ready && out_pos == out_len && !resetting && dump_pos >= ORIGINAL) {
 		out_len = out_pos = 0;
 		line[line_len] = 0;
 		int ok = run(line);
@@ -291,6 +327,17 @@ void at_poll(void)
 			out_pos = out_len;
 		else if (blc_gatt_pushHandleValueNotify(BLS_CONN_HANDLE, AT_RX, (u8 *)out + out_pos, n) == BLE_SUCCESS)
 			out_pos += n;
+	} else if (dump_pos < ORIGINAL) {
+		u8 data[18];
+		if (!at_enabled())
+			dump_pos = ORIGINAL;
+		else {
+			data[0] = dump_pos >> 4;
+			data[1] = dump_pos >> 12;
+			flash_read_page(ota_program_offset + dump_pos, 16, data + 2);
+			if (blc_gatt_pushHandleValueNotify(BLS_CONN_HANDLE, AT_RX, data, sizeof(data)) == BLE_SUCCESS)
+				dump_pos += 16;
+		}
 	}
 	if (resetting && clock_time_exceed(reset_tick, RESET_US))
 		start_reboot();

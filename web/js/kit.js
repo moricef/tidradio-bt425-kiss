@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Apache-2.0
+// What the page does with an adapter, without the page. Works on the real one and on fake.js's.
+import { inspect, packets } from "./image.js";
+export const BAUDS = { 9600: 2, 19200: 4, 38400: 5, 57600: 6, 115200: 7 };
+export const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+export class Kit {
+  constructor(device, log = () => {}, pause = sleep) { Object.assign(this, { device, log, pause, link: null, info: null }); }
+  close() { this.link?.close(); this.link = null; }
+
+  async open(tries = 5) {
+    if (this.link && !this.link.lost) return this.link;
+    for (let t = 1; ; t++) {
+      try { return this.link = await this.device.connect(); }
+      catch (e) {
+        this.log(`connecting, try ${t}: ${e.message}`);
+        if (t >= tries) throw new Error(`Can't connect. ${e.message} Is the adapter on, close by, and not connected to anything else?`);
+        await this.pause(2000);
+      }
+    }
+  }
+
+  // info: {kiss: version or null, original: bool, known, kept, name, baud}
+  async identify(tries) {
+    const link = await this.open(tries), ask = async c => (await link.at(c)).split(": ").slice(1).join(": ").trim();
+    const version = await ask("AT+GMR"), kiss = /^K1 KISS ([\d.]+)/.exec(version)?.[1] ?? null;
+    const original = !kiss && /LT807/.test(version) && link.model === "BT425";
+    const info = { version, kiss, original, known: !!kiss || original, kept: false, timed: false, name: this.device.name, baud: null };
+    if (kiss) {
+      info.name = await ask("AT+NAME?"); info.baud = parseInt(await ask("AT+BAUD?"), 10);
+      const w = await this.window(); info.timed = w !== null; info.kept = !!w?.kept;
+    }
+    return this.info = info;
+  }
+
+  async window() {                             // null before version 1.4
+    try { const [, s, k] = /(\d+),(\d)/.exec(await (await this.open()).at("AT+OTA?")); return { seconds: Number(s), kept: k === "1" }; }
+    catch (e) { if (e.refused) return null; throw e; }
+  }
+
+  // Our firmware takes an update only after a 3 s press. `confirm` is asked on versions that can't tell.
+  async waitButton(confirm) {
+    if (this.info.original) return;
+    if (!this.info.timed) return confirm();
+    for (let i = 0; i < 600; i++) {
+      if ((await this.window()).seconds > 60) return;
+      await this.pause(500);
+    }
+    throw new Error("The button wasn't held. Nothing was changed.");
+  }
+
+  async send(image, progress) {
+    const link = await this.open(), all = packets(image.data), started = Date.now();
+    try {
+      for (const [n, p] of all.entries()) {
+        if (link.lost) throw new Error("lost");
+        await link.ota(p); progress(n / all.length);
+        if (!n) await this.pause(300);
+      }
+    } catch (e) {
+      this.log(e.message); this.close();
+      throw new Error("The transfer was interrupted. The adapter keeps its previous firmware: connect again and retry.");
+    }
+    await Promise.race([link.waitLost, this.pause(15000)]);
+    this.log(`sent in ${Math.round((Date.now() - started) / 1000)} s`);
+    this.close(); await this.pause(3000);
+    const i = await this.identify(8);
+    if (image.kind === "kiss" ? i.kiss !== image.version : !i.original) throw new Error("The adapter refused the new firmware and keeps its previous one.");
+    return i;
+  }
+
+  async backup(progress) {
+    const data = await (await this.open()).dump(progress), i = inspect(data);
+    if (i.kind !== "original") throw new Error("What the adapter kept isn't the original firmware.");
+    return data;
+  }
+
+  async restart(command) {
+    const link = await this.open(); await link.at(command);
+    await Promise.race([link.waitLost, this.pause(3000)]); this.close(); await this.pause(2000);
+    return this.identify(8);
+  }
+  free() { return this.restart("AT+FREE"); }
+
+  async settings({ name, baud }) {
+    const link = await this.open(), i = this.info; let changed = false;
+    if (name !== i.name) {
+      if (!/^[ -~]{1,18}$/.test(name)) throw new Error("The name must have 1 to 18 plain characters.");
+      await link.at(`AT+NAME=${name}`); changed = true;
+    }
+    if (baud !== i.baud) { await link.at(`AT+BAUD=${BAUDS[baud]}`); changed = true; }
+    if (changed) await this.restart("AT+RST");
+    return changed;
+  }
+}
