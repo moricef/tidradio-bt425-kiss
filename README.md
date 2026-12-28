@@ -33,8 +33,9 @@ One connection at a time. Not included: AT commands from the radio side, battery
 - original to 1.3, and 1.3 to original, over Bluetooth with the case closed
 - AT commands, saved settings, repeated connections
 
-The web page has put the original firmware back and installed 1.4 over it. Reading the original back (1.5) has only been
-tested with a simulated adapter so far: 1.4 erases it by mistake.
+Web page, with Chromium on Linux: original put back, 1.5 installed over it without the button, original read back over Bluetooth
+and identical to a backup made through the debug pads. Not tried yet: updating from one KISS version to another with the page,
+other systems (Android, Windows, macOS). Radio use has not been checked again since 1.1.
 
 Power consumption has not been measured, and no other APRS receiver has confirmed the transmitted frames.
 
