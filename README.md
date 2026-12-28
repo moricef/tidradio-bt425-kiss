@@ -95,8 +95,9 @@ Open <http://localhost:8000>, or <http://localhost:8000/?demo> for a simulated a
 `chrome://flags/#enable-experimental-web-platform-features`. Tests: `node --test tests/web.test.mjs tests/page.test.mjs`
 (the second needs Chromium).
 
-On Linux, BlueZ keeps the services of the previous firmware. If the page can't connect after a change of firmware, run
-`bluetoothctl remove ADDRESS`, reload the page and connect again.
+From 1.7 the services have the same handles as in the original firmware: BlueZ (up to 5.82 at least) loses services that
+move when a firmware replaces another. If the page can't connect after an update from an older version on Linux, close it
+for a minute, then connect again.
 
 ## Tools (Linux, BlueZ, python3-dbus)
 

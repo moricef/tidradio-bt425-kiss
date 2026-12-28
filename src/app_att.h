@@ -6,11 +6,10 @@
 #define NUS_UUID(n)  0x9e,0xca,0xdc,0x24,0x0e,0xe5,0xa9,0xe0,0x93,0xf3,0xa3,0xb5,n,0,0x40,0x6e
 #define RAW_UUID(n) n,0xff
 
-enum { KISS_RX=14, KISS_TX=17, NUS_RX=20, NUS_TX=23, RAW_RX=26, RAW_TX=29 };
-#ifdef KIT_OTA
-enum { AT_RX=31, AT_TX=34, OTA_VALUE=37 };
+/* Handles 1 to 37 are those of the original firmware (LT807). Computers keep the list of services of an adapter: with
+ * services at other places, BlueZ up to 5.82 at least loses some of them when one firmware replaces the other. */
+enum { RAW_RX=25, RAW_TX=28, AT_RX=30, AT_TX=33, OTA_VALUE=36, KISS_RX=40, KISS_TX=43, NUS_RX=46, NUS_TX=49 };
 int at_enabled(void);
-#endif
 extern volatile unsigned char bridge_rx_overflow;
 void my_att_init(void);
 void bridge_poll(void);

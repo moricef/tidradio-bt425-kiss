@@ -204,7 +204,7 @@ static int run(const char *cmd)
 	if (!*cmd)
 		return 1;
 	if ((p = after(cmd, "+GMR")) && (!*p || *p == '?')) {
-		put("\r\n+VERSION: K1 KISS 1.6\r\n");
+		put("\r\n+VERSION: K1 KISS " KIT_VERSION "\r\n");
 		return 1;
 	}
 	if ((p = after(cmd, "+NAME"))) {
