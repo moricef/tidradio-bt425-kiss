@@ -13,8 +13,8 @@ export function fakeImage(kind, version = "1.4", size = kind === "original" ? OR
 }
 
 export class FakeKit {
-  constructor(image, { ms = 0, window = 0, drop = -1, gaps = 0 } = {}) {
-    Object.assign(this, { image: inspect(image), other: null, ms, seconds: window, drop, gaps, set: { name: "K1 KISS", baud: 38400 }, sent: 0 });
+  constructor(image, { ms = 0, window = 0, drop = -1, gaps = 0, queued = false } = {}) {
+    Object.assign(this, { image: inspect(image), other: null, ms, seconds: window, drop, gaps, queued, set: { name: "K1 KISS", baud: 38400 }, sent: 0 });
   }
   get name() { return this.image.kind === "original" ? "TIDRADIO KIT" : this.set.name; }
   wait() { return this.ms ? new Promise(r => setTimeout(r, this.ms)) : Promise.resolve(); }
@@ -29,7 +29,13 @@ export class FakeKit {
       const b = new TextEncoder().encode(s); for (let i = 0; i < b.length; i += 20) at.heard(b.slice(i, i + 20));
     }, d => at.heard(d)); }, link);
     link.at = c => at.command(c); link.dump = p => at.dump(p);
+    let last = Promise.resolve();                // queued: accepted at once, sent later, as browsers do
     link.ota = async p => {
+      if (!this.queued) return packet(p);
+      last = last.then(() => new Promise(r => setImmediate(r))).then(() => { if (!link.lost) return packet(p); }).catch(() => {});
+    };
+    link.sync = async () => { await last; if (link.lost) throw new Error("GATT Server is disconnected."); };
+    const packet = async p => {
       if (this.ms) await this.wait();
       if (link.lost) throw new Error("GATT Server is disconnected.");
       if (this.sent++ === this.drop) { link.close(); throw new Error("GATT Server is disconnected."); }

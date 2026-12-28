@@ -43,6 +43,10 @@ test("interrupted transfer keeps the previous firmware", async () => {
   await k.send(v14, no); assert.equal(k.info.kiss, "1.4");
 });
 
+test("packets still queued by the browser are not cut off", async () => {
+  const dev = new FakeKit(original, { queued: true }), k = await kit(dev); await k.send(v14, no); assert.equal(k.info.kiss, "1.4");
+});
+
 test("1.3 has no timer: the page asks", async () => {
   const dev = new FakeKit(fakeImage("kiss", "1.3")), k = await kit(dev); let asked = 0;
   assert.ok(!k.info.timed); await k.waitButton(async () => { asked++; dev.seconds = 120; }); assert.equal(asked, 1);

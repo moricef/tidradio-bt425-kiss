@@ -54,7 +54,9 @@ export class Kit {
     try {
       for (const [n, p] of all.entries()) {
         if (link.lost) throw new Error("lost");
-        await link.ota(p); progress(n / all.length);
+        // The browser takes packets faster than it sends them: a read comes back only after those before it.
+        if (n % 64 === 1 || n === all.length - 1) { await link.sync(); progress(n / all.length); }
+        await link.ota(p);
         if (!n) await this.pause(300);
       }
     } catch (e) {
@@ -62,6 +64,7 @@ export class Kit {
       throw new Error("The transfer was interrupted. The adapter keeps its previous firmware: connect again and retry.");
     }
     await Promise.race([link.waitLost, this.pause(15000)]);
+    if (!link.lost) this.log("the adapter didn't restart by itself");
     this.log(`sent in ${Math.round((Date.now() - started) / 1000)} s`);
     this.close(); await this.pause(3000);
     const i = await this.identify(8);

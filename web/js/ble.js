@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// The adapter over Web Bluetooth. Same interface as fake.js: name, connect() -> link {model, at, dump, ota, waitLost, lost, close}
+// The adapter over Web Bluetooth. Same interface as fake.js: name, connect() -> link {model, at, dump, ota, sync, waitLost, lost, close}
 import { AtChannel } from "./at.js";
 const short = n => `0000${n}-0000-1000-8000-00805f9b34fb`, telink = n => `00010203-0405-0607-0809-0a0b0c0d${n}`;
 const KISS = "00000001-ba2a-46c9-ae49-01b0961f68bb", OTA_SERVICES = [telink("1911"), telink("1912")];
@@ -43,6 +43,7 @@ async function connect(d) {
     await limit(reply.startNotifications(), 10000, "The adapter doesn't answer.");
     link.at = c => at.command(c); link.dump = p => at.dump(p);
     link.ota = p => limit(ota.writeValueWithoutResponse(p), 10000, "The adapter doesn't take data.");
+    link.sync = () => limit(ota.readValue(), 15000, "The adapter doesn't answer.");
     return link;
   } catch (e) { link.close(); throw e; }
 }
