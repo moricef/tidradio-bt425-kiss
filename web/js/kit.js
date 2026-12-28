@@ -14,14 +14,24 @@ export class Kit {
       try { return this.link = await this.device.connect(); }
       catch (e) {
         this.log(`connecting, try ${t}: ${e.message}`);
-        if (t >= tries) throw new Error(`Can't connect. ${e.message} Is the adapter on, close by, and not connected to anything else?`);
-        await this.pause(2000);
+        if (t >= tries) throw Object.assign(new Error(`Can't connect. ${e.message} Is the adapter on, close by, and not connected to anything else?`), { unreachable: true });
+        await this.pause(3000);
       }
     }
   }
 
   // info: {kiss: version or null, original: bool, known, kept, name, baud}
   async identify(tries) {
+    for (let t = 1; ; t++) {
+      try { return await this.ask(tries); }
+      catch (e) {
+        this.log(`reading, try ${t}: ${e.message}`); this.close();
+        if (e.unreachable || t === 3) throw e;
+        await this.pause(3000);              // a faster connection would get the old link, about to drop
+      }
+    }
+  }
+  async ask(tries) {
     const link = await this.open(tries), ask = async c => (await link.at(c)).split(": ").slice(1).join(": ").trim();
     const version = await ask("AT+GMR"), kiss = /^K1 KISS ([\d.]+)/.exec(version)?.[1] ?? null;
     const original = !kiss && /LT807/.test(version) && link.model === "BT425";
@@ -67,7 +77,9 @@ export class Kit {
     if (!link.lost) this.log("the adapter didn't restart by itself");
     this.log(`sent in ${Math.round((Date.now() - started) / 1000)} s`);
     this.close(); await this.pause(3000);
-    const i = await this.identify(8);
+    let i;
+    try { i = await this.identify(6); }
+    catch (e) { this.log(e.message); throw new Error("The firmware was sent, but this page can't read which one runs now. Reload the page and connect again: it then goes on from there."); }
     if (image.kind === "kiss" ? i.kiss !== image.version : !i.original) throw new Error("The adapter refused the new firmware and keeps its previous one.");
     return i;
   }
@@ -80,8 +92,8 @@ export class Kit {
 
   async restart(command) {
     const link = await this.open(); await link.at(command);
-    await Promise.race([link.waitLost, this.pause(3000)]); this.close(); await this.pause(2000);
-    return this.identify(8);
+    await Promise.race([link.waitLost, this.pause(3000)]); this.close(); await this.pause(3000);
+    return this.identify(6);
   }
   free() { return this.restart("AT+FREE"); }
 

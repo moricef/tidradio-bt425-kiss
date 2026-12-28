@@ -91,7 +91,7 @@ async function run(f, fail = m => end(m, false)) {      // one thing at a time, 
 }
 addEventListener("beforeunload", e => { if (busy) e.preventDefault(); });
 async function failed(m) {                     // say what the adapter runs now
-  end(m, false); kit.close();
+  end(m, false); kit.close(); await kit.pause(3000);
   try { await kit.identify(3); } catch (e) { log(e.message); kit.info = null; $("hint").textContent = "The connection is gone. Leave the adapter on and connect again."; }
 }
 

@@ -27,7 +27,14 @@ async function connect(d) {
   link.close = () => { if (!link.lost) { d.gatt.disconnect(); if (!link.lost) gone(); } };
   try {
     await limit(d.gatt.connect(), 20000, "No connection.");
-    const services = await limit(d.gatt.getPrimaryServices(), 15000, "The adapter doesn't list its services.");
+    // After a change of firmware the list can be empty for a while: wait here, a new connection would start over.
+    let services = [];
+    for (const until = Date.now() + 12000; ;) {
+      try { services = await limit(d.gatt.getPrimaryServices(), 15000, "The adapter doesn't list its services."); }
+      catch (e) { if (e.name !== "NotFoundError" || link.lost || Date.now() > until) throw e; }
+      if (services.length || link.lost || Date.now() > until) break;
+      await new Promise(r => setTimeout(r, 500));
+    }
     const find = async (uuids, char) => {
       const s = services.find(s => uuids.includes(s.uuid));
       return s && limit(s.getCharacteristic(char), 10000, "The adapter doesn't list its services.").catch(e => { if (e.name === "NotFoundError") return null; throw e; });
@@ -40,7 +47,8 @@ async function connect(d) {
     reply.addEventListener("characteristicvaluechanged", e => {
       const v = e.target.value; at.heard(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
     });
-    await limit(reply.startNotifications(), 10000, "The adapter doesn't answer.");
+    // On a reconnection Chromium on Linux believes notifications are still on, and doesn't tell the adapter.
+    for (const f of ["startNotifications", "stopNotifications", "startNotifications"]) await limit(reply[f](), 10000, "The adapter doesn't answer.");
     link.at = c => at.command(c); link.dump = p => at.dump(p);
     link.ota = p => limit(ota.writeValueWithoutResponse(p), 10000, "The adapter doesn't take data.");
     link.sync = () => limit(ota.readValue(), 15000, "The adapter doesn't answer.");
