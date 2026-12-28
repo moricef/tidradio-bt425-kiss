@@ -1,5 +1,5 @@
 /* Supported: AT, AT+GMR, AT+NAME?, AT+NAME=x, AT+BAUD?, AT+BAUD=0..9, AT+RFPW?, AT+RFPW=0..39,
- * AT+LBDADDR?, AT+STACK?, AT+RST, AT+RESTORE, AT+OTA?, AT+DUMP, AT+FREE. Lines end with CR or LF. Codes and answer formats are those
+ * AT+LBDADDR?, AT+STACK?, AT+RST, AT+RESTORE, AT+AUTOOFF?, AT+AUTOOFF=0|10|30|60|120, AT+OTA?, AT+DUMP, AT+FREE. Lines end with CR or LF. Codes and answer formats are those
  * of the original firmware. Name, rate and power apply after AT+RST. */
 #ifdef POWER_TEST
 #include "at_mock.h"
@@ -19,13 +19,15 @@
 
 typedef struct {
 	u32 magic;
-	u8 baud, power, name[NAME_MAX];
+	u8 baud : 4, off : 4, power, name[NAME_MAX]; /* off: 0 in settings saved before 1.6 */
 	u32 sum;
 } settings_t;
 
 static const u32 rates[] = {576000, 1000000, 9600, 14400, 19200, 38400, 57600, 115200, 256000, 460800};
 static const u8 powers[] = {63, 61, 58, 56, 53, 51, 49, 47, 45, 43, 41, 39, 37, 35, 33, 31, 29, 27, 25, 23,
 	191, 189, 187, 185, 182, 180, 178, 176, 174, 172, 169, 168, 164, 163, 162, 160, 158, 156, 154, 152};
+
+static const u8 offs[] = {60, 0, 10, 30, 120}; /* minutes; the first is the default */
 
 static settings_t saved, next; /* in use since the last start, and to use after the next one */
 u8 at_name[NAME_MAX], at_scan[NAME_MAX + 2];
@@ -79,7 +81,7 @@ void at_load(void)
 {
 	flash_read_page(SETTINGS, sizeof(saved), (u8 *)&saved);
 	if (saved.magic != MAGIC || saved.sum != checksum(&saved) || saved.baud >= sizeof(rates) / sizeof(rates[0]) ||
-	    saved.power >= sizeof(powers) || !name_len(saved.name))
+	    saved.power >= sizeof(powers) || saved.off >= sizeof(offs) || !name_len(saved.name))
 		defaults(&saved);
 	memcpy(&next, &saved, sizeof(next));
 	memcpy(at_name, saved.name, NAME_MAX);
@@ -90,6 +92,7 @@ void at_load(void)
 }
 
 u32 at_baud(void) { return rates[saved.baud]; }
+u32 at_auto_off(void) { return offs[next.off]; }
 u8 at_power(void) { return powers[saved.power]; }
 int at_busy(void) { return line_ready || out_pos < out_len || resetting || dump_pos < ORIGINAL; }
 
@@ -201,7 +204,7 @@ static int run(const char *cmd)
 	if (!*cmd)
 		return 1;
 	if ((p = after(cmd, "+GMR")) && (!*p || *p == '?')) {
-		put("\r\n+VERSION: K1 KISS 1.5\r\n");
+		put("\r\n+VERSION: K1 KISS 1.6\r\n");
 		return 1;
 	}
 	if ((p = after(cmd, "+NAME"))) {
@@ -236,6 +239,22 @@ static int run(const char *cmd)
 		}
 		put("\r\n+RFPW: ");
 		put_num(next.power);
+		put("\r\n");
+		return 1;
+	}
+	if ((p = after(cmd, "+AUTOOFF"))) { /* applies at once */
+		if (*p == '=') {
+			v = number(p + 1, 121);
+			for (u32 i = 0; i < sizeof(offs); i++) {
+				if (offs[i] == v) {
+					next.off = i;
+					return store();
+				}
+			}
+			return 0;
+		}
+		put("\r\n+AUTOOFF: ");
+		put_num(at_auto_off());
 		put("\r\n");
 		return 1;
 	}

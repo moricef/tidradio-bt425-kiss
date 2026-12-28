@@ -62,8 +62,8 @@ test("update from 1.3, wrong files, settings", async () => {
   await click("#choose"); await file("new Uint8Array(5000)"); await until(seen("#result.error")); assert.match(await result(), /isn't a firmware file/); await until("!document.querySelector('#choose').disabled");
   await click("#choose"); await file("window.fakeOriginal"); await until("document.querySelector('#result').textContent.includes('original firmware')"); await until("!document.querySelector('#install').disabled");
   await click("#install"); await until(seen("#blinks")); await sleep(1600); await click("#blinks"); await until(seen("#result.ok")); assert.match(await result(), /KISS 1\.6/);
-  await js("document.querySelector('#name').value='TEST'"); await js("document.querySelector('#baud').value='9600'"); await click("#settings button"); await until("document.querySelector('#saved').textContent === 'Saved.'");
-  assert.equal(await js("window.fakeKit.set.name + window.fakeKit.set.baud"), "TEST9600"); assert.deepEqual(errors, []);
+  await js("document.querySelector('#name').value='TEST'"); await js("document.querySelector('#baud').value='9600'"); await js("document.querySelector('#autooff').value='30'"); await click("#settings button"); await until("document.querySelector('#saved').textContent === 'Saved.'");
+  assert.equal(await js("window.fakeKit.set.name + window.fakeKit.set.baud + window.fakeKit.set.off"), "TEST960030"); assert.deepEqual(errors, []);
 });
 test("lost connection, and a page without firmware", async () => {
   await open("?demo&ms=0"); await js("window.fakeKit.drop = 300"); await click("#connect"); await until(seen("#install")); await click("#install"); await until(seen("#result.error")); assert.match(await result(), /keeps its previous firmware/); await until("!document.querySelector('#install').disabled");

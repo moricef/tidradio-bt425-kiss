@@ -11,6 +11,7 @@
 
 extern my_fifo_t spp_rx_fifo;
 volatile u8 isUartTxDone=1, bridge_rx_overflow;
+u8 bridge_active; /* data went through; cleared by the LED */
 static uart_data_t dma_tx __attribute__((aligned(4)));
 #ifdef KIT_OTA
 static u8 to_uart[768]; /* 16 KB of RAM: leave room for the stack */
@@ -74,6 +75,7 @@ void bridge_poll(void) {
             head=(head+1)%sizeof(to_uart);
         }
         count-=n;
+        bridge_active=1;
         isUartTxDone=0;
         uart_send_dma(UART_CONVERT((unsigned char*)&dma_tx));
     }
@@ -92,6 +94,7 @@ void bridge_poll(void) {
     if(blc_gatt_pushHandleValueNotify(BLS_CONN_HANDLE,route,p+4+block_offset,part)!=BLE_SUCCESS)
         return;
     block_offset+=part;
+    bridge_active=1;
     if(block_offset==n){
         block_offset=0;
         my_fifo_pop(&spp_rx_fifo);

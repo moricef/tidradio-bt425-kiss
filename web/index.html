@@ -26,7 +26,7 @@
   <section class="card mb-3" aria-labelledby="h-unit">
     <h2 class="card-header h5" id="h-unit">Status</h2>
     <div class="card-body">
-      <p id="hint">Switch the adapter on (blue LED) and close any other app using it. Then click Connect and choose “TIDRADIO KIT” or “K1 KISS”.</p>
+      <p id="hint">Switch the adapter on (blue LED lit or flashing) and close any other app using it. Then click Connect and choose “TIDRADIO KIT” or “K1 KISS”.</p>
       <dl class="row mb-2" id="info" hidden></dl>
       <button id="connect" class="btn btn-primary">Connect</button>
     </div>
@@ -57,7 +57,7 @@
       <div class="progress mb-3" id="bar" role="progressbar" aria-labelledby="h-work" aria-valuemin="0" aria-valuemax="100" hidden><div class="progress-bar"></div></div>
       <p id="keep" hidden>Keep this page open and the adapter switched on.</p>
       <div class="alert alert-info" id="press" role="status" hidden>
-        With the blue LED on, hold the adapter's button for 3 seconds, until the LED blinks, then release it.
+        Without switching the adapter off, hold its button for 3 seconds, until the blue LED starts blinking, then release it.
         <button id="blinks" class="btn btn-primary d-block mt-2" hidden>The LED is blinking</button>
       </div>
       <div id="save" hidden>
@@ -81,6 +81,11 @@
         <label class="form-label" for="baud">Baud rate</label>
         <select class="form-select" id="baud" aria-describedby="d-baud"></select>
         <div class="form-text" id="d-baud">Must match the radio.</div>
+      </div>
+      <div class="mb-3" id="off-only">
+        <label class="form-label" for="autooff">Switch off when idle</label>
+        <select class="form-select" id="autooff" aria-describedby="d-off"></select>
+        <div class="form-text" id="d-off">After this time without a Bluetooth connection. Press the button to switch the adapter on again.</div>
       </div>
       <div class="d-flex flex-wrap gap-3 align-items-center"><button class="btn btn-primary">Save settings</button><span id="saved" role="status"></span></div>
     </div>

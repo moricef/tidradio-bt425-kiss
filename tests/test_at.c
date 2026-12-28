@@ -33,7 +33,7 @@ int main(void) {
 	memcpy(flash + 0x1F000, "\x66\x55\x44\x33\x22\x11", 6);
 	restart();
 	assert(at_baud() == 38400 && at_power() == 182 && !memcmp(at_scan, "\x08\x09K1 KISS", 9));
-	IS("AT\r\n", OK); IS("AT+GMR\r\n", "\r\n+VERSION: K1 KISS 1.5\r\n" OK);
+	IS("AT\r\n", OK); IS("AT+GMR\r\n", "\r\n+VERSION: K1 KISS 1.6\r\n" OK);
 	IS("AT+BAUD?\r\n", "\r\n+BAUD: 38400bps\r\n" OK); IS("AT+NAME?\r\n", "\r\n+NAME: K1 KISS\r\n" OK);
 	IS("AT+LBDADDR?\r\n", "\r\n+LBDADDR: 112233445566\r\n" OK); IS("AT+RFPW?\r\n", "\r\n+RFPW: 24\r\n" OK);
 	at_paint_stack(); stack_area[200] = 0; IS("AT+STACK?\r\n", "\r\n+STACK: 200\r\n" OK);
@@ -48,6 +48,17 @@ int main(void) {
 	flash[SETTINGS + 5] ^= 1; restart(); assert(at_baud() == 38400 && at_scan[0] == 8); /* damaged settings */
 	IS("AT+BAUD=7\r\n", OK); restart(); assert(at_baud() == 115200);
 	IS("AT+RESTORE\r\n", OK); restart(); assert(at_baud() == 38400);
+	IS("AT+AUTOOFF?\r\n", "\r\n+AUTOOFF: 60\r\n" OK);
+	const u32 allowed[] = {0, 10, 30, 60, 120};
+	for (int i = 0; i < 5; i++) { char c[32]; sprintf(c, "AT+AUTOOFF=%u\r\n", allowed[i]); IS(c, OK); assert(at_auto_off() == allowed[i]); restart(); assert(at_auto_off() == allowed[i] && at_baud() == 38400); }
+	IS("AT+AUTOOFF=5\r\n", ERR); IS("AT+AUTOOFF=\r\n", ERR); IS("AT+AUTOOFF=130\r\n", ERR); assert(at_auto_off() == 120);
+	{ /* settings saved by 1.5: baud and power in whole bytes */
+		u8 old[28] = {0x4b, 0x31, 0x53, 0x31, 7, 10, 'O', 'L', 'D'}; u32 sum = 0x5A5A;
+		for (int i = 0; i < 24; i++) sum = sum * 31 + old[i];
+		memcpy(old + 24, &sum, 4); memcpy(flash + SETTINGS, old, 28); restart();
+		assert(at_baud() == 115200 && at_auto_off() == 60 && !memcmp(at_name, "OLD", 4));
+	}
+	IS("AT+RESTORE\r\n", OK); restart(); assert(at_auto_off() == 60);
 	enabled = 0; IS("AT\r\n", ""); assert(!at_busy()); enabled = 1; IS("AT\r\n", OK);
 	at("AT+BA"); at_reset(); IS("AT\r\n", OK); /* disconnected in the middle of a line */
 	for (u32 i = 0; i < 0x20000; i++) assert(flash[i] == 255 || (i >= SETTINGS && i < SETTINGS + 40) || (i >= 0x1F000 && i < 0x1F006));

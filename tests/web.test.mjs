@@ -57,6 +57,9 @@ test("settings", async () => {
   const dev = new FakeKit(fakeImage("kiss")), k = await kit(dev);
   assert.equal(await k.settings({ name: "K1 KISS", baud: 38400 }), false);
   assert.equal(await k.settings({ name: "F0 TEST", baud: 9600 }), true); assert.equal(k.info.name, "F0 TEST"); assert.equal(k.info.baud, 9600);
+  assert.equal(k.info.autoOff, null);                                  // 1.5 has no auto-off
+  const n = await kit(new FakeKit(fakeImage("kiss", "1.6"))); assert.equal(n.info.autoOff, 60);
+  assert.equal(await n.settings({ name: "K1 KISS", baud: 38400, autoOff: 10 }), true); await n.identify(); assert.equal(n.info.autoOff, 10);
   await assert.rejects(k.settings({ name: "é", baud: 9600 }), /plain/);
 });
 

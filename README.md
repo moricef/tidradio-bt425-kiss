@@ -21,6 +21,9 @@ For the JieLi version, see [PACKET-P/tidradio-bl1-kiss](https://github.com/PACKE
 - AT commands on `FF22` (replies on `FF21`), settings kept across restarts and updates
 - Bluetooth updates, both ways between this firmware and the original one
 - short press: on / off; 3 s press while on: accept an update for 2 minutes (blue LED blinks)
+- from 1.6: switches off after an hour without a connection (`AT+AUTOOFF`, or the web page); the button switches it on again
+- from 1.6, blue LED: short flash every 2 s = nothing connected, solid = connected, fast blink = data, double flash =
+  accepts an update
 - sleeps between advertisements while nothing is connected
 
 - from 1.5: after an installation over the original firmware, keeps it until `AT+FREE`, so that it can be backed up
@@ -36,6 +39,8 @@ One connection at a time. Not included: AT commands from the radio side, battery
 Web page, with Chromium on Linux: original put back, 1.5 installed over it without the button, original read back over Bluetooth
 and identical to a backup made through the debug pads. Not tried yet: updating from one KISS version to another with the page,
 other systems (Android, Windows, macOS). Radio use has not been checked again since 1.1.
+
+Version 1.6 (auto-off, LED) has only been tested on a PC so far.
 
 Power consumption has not been measured, and no other APRS receiver has confirmed the transmitted frames.
 
@@ -114,6 +119,8 @@ If the chip stops answering on SWS, pull `RESETB` low for a second while the too
 
 `AT`, `AT+GMR`, `AT+NAME?`, `AT+NAME=…` (18 ASCII characters), `AT+BAUD?`, `AT+BAUD=0..9`, `AT+RFPW?`,
 `AT+RFPW=0..39` (24 = 2.9 dBm by default), `AT+LBDADDR?`, `AT+STACK?`, `AT+RST`, `AT+RESTORE`.
+
+From 1.6: `AT+AUTOOFF?`, `AT+AUTOOFF=` 10, 30, 60, 120 minutes, or 0 for never. Applies at once.
 
 From 1.4: `AT+OTA?` (seconds left in the update window, then 1 if the original firmware is kept), `AT+DUMP` (reads it, in
 blocks of a 16-bit number and 16 bytes), `AT+FREE` (removes it and restarts). Updates are refused while it is kept.

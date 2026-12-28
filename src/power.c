@@ -21,12 +21,16 @@
 #define GOODBYE_US 500000
 #define LONG_US 3000000    /* hold: open the update window instead of powering off */
 #define WINDOW_S 120
+#define ACTIVE_US 300000   /* fast blink after the last data */
 
 extern volatile u8 isUartTxDone;
 static u8 down = 1, armed, stopping; /* the press that woke the kit is not a power-off */
 static u32 changed, stop_tick, press_tick;
 static u8 window, updating; /* seconds left, update in progress */
-static u32 second;
+static u32 second, blink, active_tick;
+static u16 idle; /* seconds without a connection */
+static u8 active;
+extern u8 bridge_active;
 
 int ota_write(void *packet)
 {
@@ -46,7 +50,6 @@ void ota_started(void)
 void ota_ended(void)
 {
 	updating = window = 0; /* on success the library then restarts the kit */
-	gpio_write(LED, 1);
 }
 
 /* The radio forgets its power level while the chip sleeps. */
@@ -71,7 +74,7 @@ void power_init(void)
 	gpio_set_func(LED, AS_GPIO);
 	gpio_write(LED, 1);
 	gpio_set_output_en(LED, 1);
-	changed = clock_time();
+	changed = second = blink = clock_time();
 
 #if SLEEP
 	blc_ll_initPowerManagement_module();
@@ -104,11 +107,46 @@ static void set_sleep(u8 now)
 	}
 }
 
+static void stop(void)
+{
+	stopping = 1;
+	window = 0;
+	stop_tick = clock_time() | 1;
+	gpio_write(LED, 0);
+	bls_ll_setAdvEnable(BLC_ADV_DISABLE);
+	bls_ll_terminateConnection(HCI_ERR_REMOTE_USER_TERM_CONN);
+}
+
+/* Double flash: accepts an update. Solid: connected. Fast blink: data. Flash every 2 s: nothing connected. */
+static void show(u8 conn)
+{
+	u32 t = (clock_time() - blink) / SYSTEM_TIMER_TICK_1US;
+	if (t >= 2000000) {
+		blink = clock_time();
+		t = 0;
+	}
+	if (bridge_active) {
+		bridge_active = 0;
+		active = 1;
+		active_tick = clock_time();
+	} else if (active && clock_time_exceed(active_tick, ACTIVE_US)) {
+		active = 0;
+	}
+	if (window || updating) {
+		t %= 1000000;
+		gpio_write(LED, t < 120000 || (t >= 240000 && t < 360000));
+	} else if (!conn) {
+		gpio_write(LED, t < 120000);
+	} else {
+		gpio_write(LED, !active || (t / 50000) & 1);
+	}
+}
+
 void power_poll(void)
 {
-	u8 now = !gpio_read(BUTTON);
+	u8 now = !gpio_read(BUTTON), conn = blc_ll_getCurrentState() == BLS_LINK_STATE_CONN;
 
-	gpio_write(LINK, blc_ll_getCurrentState() == BLS_LINK_STATE_CONN);
+	gpio_write(LINK, conn);
 	if (now == down) {
 		changed = clock_time();
 	} else if (clock_time_exceed(changed, DEBOUNCE_US)) {
@@ -118,12 +156,7 @@ void power_poll(void)
 		} else if (!armed) {
 			armed = 1;
 		} else if (!stopping && !updating) {
-			stopping = 1;
-			window = 0;
-			stop_tick = clock_time() | 1;
-			gpio_write(LED, 0);
-			bls_ll_setAdvEnable(BLC_ADV_DISABLE);
-			bls_ll_terminateConnection(HCI_ERR_REMOTE_USER_TERM_CONN);
+			stop();
 		}
 	}
 	if (down && armed && !stopping && !updating && clock_time_exceed(press_tick, LONG_US)) {
@@ -131,13 +164,18 @@ void power_poll(void)
 		window = WINDOW_S;
 		second = clock_time();
 	}
-	if (window && !stopping) {
-		if (clock_time_exceed(second, 1000000)) {
-			second += 1000000 * SYSTEM_TIMER_TICK_1US;
+	if (conn || window || updating || down)
+		idle = 0;
+	while (clock_time_exceed(second, 1000000)) {
+		second += 1000000 * SYSTEM_TIMER_TICK_1US;
+		if (window)
 			window--;
-		}
-		gpio_write(LED, !window || clock_time_exceed(second, 500000)); /* slow blink */
+		idle++;
 	}
+	if (!stopping && at_auto_off() && idle >= at_auto_off() * 60)
+		stop();
+	if (!stopping)
+		show(conn);
 	/* Sleep only once released, otherwise the button would wake it at once. */
 	if (stopping && clock_time_exceed(stop_tick, GOODBYE_US)) {
 		stop_tick = clock_time() - GOODBYE_US * 17; /* stay expired across timer wrap */

@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 typedef uint8_t u8;
+typedef uint16_t u16;
 typedef uint32_t u32;
 enum { GPIO_PB5, GPIO_PB6, GPIO_PB7, UART_TX_PIN, UART_RX_PIN };
 enum { AS_GPIO, PM_PIN_PULLUP_10K, PM_PIN_UP_DOWN_FLOAT, Level_Low, DEEPSLEEP_MODE, PM_WAKEUP_PAD,

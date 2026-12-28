@@ -2,7 +2,7 @@
 // The page. kit.js does the work. The step list is adapted from PACKET/P's page (MIT, licences/PACKET-P-MIT.txt).
 import { choose, supported } from "./ble.js";
 import { inspect } from "./image.js";
-import { BAUDS, Kit } from "./kit.js";
+import { AUTO_OFF, BAUDS, Kit } from "./kit.js";
 const $ = id => document.getElementById(id), show = (id, on = true) => { $(id).hidden = !on; };
 const q = new URLSearchParams(location.search), demo = q.has("demo");
 const KEEPS_ORIGINAL = "1.5";                  // from this version on, the original can be read back
@@ -59,13 +59,14 @@ function render() {
     if (i.kiss) {
       const rates = Object.keys(BAUDS).map(Number); if (!rates.includes(i.baud)) rates.unshift(i.baud);
       $("name").value = i.name; $("baud").replaceChildren(...rates.map(b => new Option(b, b, false, b === i.baud)));
+      show("off-only", i.autoOff !== null); $("autooff").replaceChildren(...Object.entries(AUTO_OFF).map(([m, t]) => new Option(t, m, false, Number(m) === i.autoOff)));
     }
     offer();
   }
   controls();
 }
 function controls() {
-  for (const id of ["connect", "install", "backup", "choose", "restore", "version", "name", "baud"]) $(id).disabled = busy;
+  for (const id of ["connect", "install", "backup", "choose", "restore", "version", "name", "baud", "autooff"]) $(id).disabled = busy;
   $("settings").querySelector("button").disabled = busy; if (!demo && !supported()) $("connect").disabled = true;
 }
 function start(title, names) {
@@ -155,7 +156,7 @@ $("file").onchange = e => {
 $("have").onchange = e => { $("go").disabled = !e.target.checked; };
 $("settings").onsubmit = e => {
   e.preventDefault(); $("saved").textContent = "Saving…";
-  run(async () => { $("saved").textContent = await kit.settings({ name: $("name").value, baud: Number($("baud").value) }) ? "Saved." : "Nothing to save."; }, m => { $("saved").textContent = m; });
+  run(async () => { $("saved").textContent = await kit.settings({ name: $("name").value, baud: Number($("baud").value), autoOff: kit.info.autoOff === null ? null : Number($("autooff").value) }) ? "Saved." : "Nothing to save."; }, m => { $("saved").textContent = m; });
 };
 $("copy").onclick = () => navigator.clipboard.writeText(lines.join("\n"));
 
