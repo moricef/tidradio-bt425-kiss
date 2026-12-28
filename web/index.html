@@ -21,6 +21,8 @@
   <div class="alert alert-danger" id="unsupported" hidden>This browser can't use Bluetooth. Open this page in Chrome or Edge on a computer or an Android phone.</div>
   <div class="alert alert-info" id="demo" hidden>Demo: this is a simulated adapter. Nothing real is changed.</div>
 
+  <div class="alert alert-info" id="nofirmware" hidden><strong>The firmware can't be downloaded here yet.</strong> It contains Telink's Bluetooth library, whose licence is unclear: we have asked Telink. Until then this page only installs a file you already have. You can <a href="?demo">try it with a simulated adapter</a>.</div>
+
   <section class="card mb-3" aria-labelledby="h-unit">
     <h2 class="card-header h5" id="h-unit">Status</h2>
     <div class="card-body">
@@ -85,7 +87,7 @@
   </form>
 
   <details class="card mb-3"><summary class="card-header">Log</summary><div class="card-body"><button id="copy" class="btn btn-sm btn-outline-secondary mb-2">Copy</button><pre id="log" class="small mb-0"></pre></div></details>
-  <footer class="small"><a href="https://github.com/moricef/tidradio-bt425-kiss">Source and documentation</a> · <a href="licences/NOTICE.txt">Licences</a></footer>
+  <footer class="small"><a href="https://github.com/moricef/tidradio-bt425-kiss-web">Source of this page</a> · <a href="licences/NOTICE.txt">Licences</a></footer>
 </main>
 <script type="module" src="js/app.js"></script>
 </body>

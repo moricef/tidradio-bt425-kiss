@@ -160,4 +160,6 @@ $("settings").onsubmit = e => {
 $("copy").onclick = () => navigator.clipboard.writeText(lines.join("\n"));
 
 show("demo", demo); show("unsupported", !demo && !supported()); busy = true; controls();
-getList().catch(e => log(e.message)).finally(() => { busy = false; controls(); document.body.dataset.ready = "1"; });
+getList().catch(e => log(e.message)).finally(() => {
+  show("nofirmware", !list.length);
+  busy = false; controls(); document.body.dataset.ready = "1"; });

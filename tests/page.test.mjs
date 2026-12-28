@@ -67,5 +67,5 @@ test("update from 1.3, wrong files, settings", async () => {
 });
 test("lost connection, and a page without firmware", async () => {
   await open("?demo&ms=0"); await js("window.fakeKit.drop = 300"); await click("#connect"); await until(seen("#install")); await click("#install"); await until(seen("#result.error")); assert.match(await result(), /keeps its previous firmware/); await until("!document.querySelector('#install').disabled");
-  await open(""); assert.ok(!await js(seen("#demo"))); assert.deepEqual(errors, []);
+  await open(""); assert.ok(!await js(seen("#demo"))); assert.ok(await js(seen("#nofirmware"))); assert.deepEqual(errors, []);
 });

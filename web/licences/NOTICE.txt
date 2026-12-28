@@ -1,7 +1,7 @@
 KISS firmware for the TIDRADIO KIT BT425: licences of this page
 ===============================================================
 
-This page: Apache License 2.0. Source: https://github.com/moricef/tidradio-bt425-kiss
+This page: Apache License 2.0, see Apache-2.0.txt. Source: https://github.com/moricef/tidradio-bt425-kiss-web
 Layout, style.css, theme.js and the step list come from PACKET/P's tidradio-bl1-kiss, changed for this adapter.
   Copyright (c) 2026 The PACKET/P Authors. MIT licence, see PACKET-P-MIT.txt.
   Source: https://github.com/PACKET-P/tidradio-bl1-kiss
