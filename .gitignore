@@ -1,0 +1,5 @@
+/build/
+/toolchains/
+__pycache__/
+*.bin
+*.part
