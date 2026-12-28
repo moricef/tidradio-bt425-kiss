@@ -33,10 +33,9 @@ name=$stage/bt425-kiss
 tc32-elf-ld --gc-sections -L "$src/proj_lib" -T "$src/boot.link" \
     -Map "$name.map" -o "$name.elf" "$obj"/*.o -llt_8208 -lfirmware_encrypt
 tc32-elf-objcopy -O binary "$name.elf" "$name.bin"
-if [ -e private/accept_code.py ]; then # not published, see "Startup check" in README.md
-    python3 -B private/accept_code.py "$name.bin" \
-        "$(tc32-elf-objdump -d "$name.elf" | sed -nE 's/^ *([0-9a-f]+):.*tjl.*<otp_protection_code_check>.*/\1/p')"
-fi
+# See "Startup check" in README.md
+python3 -B tools/accept_code.py "$name.bin" \
+    "$(tc32-elf-objdump -d "$name.elf" | sed -nE 's/^ *([0-9a-f]+):.*tjl.*<otp_protection_code_check>.*/\1/p')"
 cp "$crc" "$stage/check_fw"; chmod +x "$stage/check_fw"
 "$stage/check_fw" "$name.bin" >>"$out/build.log"
 python3 -B tools/check_image.py "$name.elf"
@@ -48,10 +47,5 @@ size=$(stat -c %s "$name.bin")
 tc32-elf-size "$name.elf"
 echo "UART TX=$tx RX=$rx"
 cp "$name.elf" "$name.map" "$out/"
-rm -f "$out/bt425-kiss.bin"
-if [ -e private/accept_code.py ]; then
-    cp "$name.bin" "$out/"; echo "Built $out/bt425-kiss.bin"
-else
-    echo "Built $out/bt425-kiss.elf"
-    echo 'No installable image: Telink'"'"'s library would restart forever on this chip, see "Startup check" in README.md'
-fi
+cp "$name.bin" "$out/"
+echo "Built $out/bt425-kiss.bin"

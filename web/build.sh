@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
 # Put the page together in build/web. Without an image it can only put the original firmware back.
-# With an image (bt425-kiss.bin) it offers it, 1.5 or later: earlier ones lose the original firmware. Only for private use while Telink's licence is unclear: see README.md.
+# With an image (bt425-kiss.bin) it offers it, 1.5 or later: earlier ones lose the original firmware.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); out=$here/../build/web
 (($# <= 1)) || { echo "One image: the latest"; exit 1; }

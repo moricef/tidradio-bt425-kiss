@@ -6,7 +6,7 @@ for apps such as APRS Connect. It is a transparent bridge between the radio's se
 **Experimental: tested on one adapter only.** An image that installs correctly but fails to start can only be
 repaired by opening the case. No warranty.
 
-**This repository does not provide an installable image yet**, see [Startup check](#startup-check).
+Install it from Chrome or Edge: **<https://moricef.github.io/tidradio-bt425-kiss-web/>**
 
 ## Is it for my adapter?
 
@@ -65,15 +65,14 @@ Flash: firmware slots at `0x00000` and `0x10000` (60 KB each), our settings at `
 The chip holds the value `0x10000000` at OTP address `0x3FB4`. Telink's public BLE library only accepts chips without
 a code there, and restarts forever on this one. The original firmware accepts both.
 
-The image that runs on our adapter has a small patch for this check. We have not confirmed that Telink's licence
-allows it, so neither the patch nor the image is in this source tree. Without the patch (`private/accept_code.py`),
-`build.sh` stops after building and checking the ELF file, and `ota.py` refuses an image that would not start.
+`build.sh` therefore changes the value expected by the check in the linked image, with `tools/accept_code.py`. The chip's
+OTP is not touched. `ota.py` and the web page refuse an image without this change, as it would not start.
 
 ## Build and test
 
 ```sh
 tests/run.sh    # host tests, no hardware or SDK needed
-./build.sh
+./build.sh      # makes build/bt425-kiss.bin
 ```
 
 `build.sh` expects, in `toolchains/` or through the variables shown at its top:
@@ -106,13 +105,12 @@ On Linux, BlueZ keeps the services of the previous firmware. If the page can't c
 /usr/bin/python3 tools/at.py ADDRESS 'AT+GMR' 'AT+NAME?'   # settings
 ```
 
-The original firmware accepts an update without pairing or a button press. To go back to it you need a backup, which we
-cannot distribute: the web page makes one when it installs version 1.5 or later.
+The original firmware accepts an update without pairing or a button press. To go back to it you need your own backup:
+the web page makes one when it installs the firmware.
 
 `tools/dump.py` and `tools/flash.py` read and write the flash through the SWS pad, with
 [selvalt7/esp32-telink-swire-programmer](https://github.com/selvalt7/esp32-telink-swire-programmer) on an ESP32.
-They need changes to that programmer (TLSR8208 chip ID, retrying until the chip answers, pulse timing) that are not
-published here because that project states no licence.
+They need changes to that programmer: TLSR8208 chip ID, retrying until the chip answers, pulse timing.
 
 If the chip stops answering on SWS, pull `RESETB` low for a second while the tool waits for contact.
 
