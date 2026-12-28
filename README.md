@@ -32,15 +32,16 @@ One connection at a time. Not included: AT commands from the radio side, battery
 
 ## Verified on the adapter
 
-- receive and transmit with APRS Connect and a Quansheng UV-K1 (firmware 1.1)
-- original to 1.3, and 1.3 to original, over Bluetooth with the case closed
-- AT commands, saved settings, repeated connections
+With version 1.6, on one adapter:
 
-Web page, with Chromium on Linux: original put back, 1.5 installed over it without the button, original read back over Bluetooth
-and identical to a backup made through the debug pads. Not tried yet: updating from one KISS version to another with the page,
-other systems (Android, Windows, macOS). Radio use has not been checked again since 1.1.
+- receive and transmit with APRS Connect and a Quansheng UV-K1
+- update from 1.5 with the web page (Chromium on Linux)
+- LED: nothing connected, connected, data
+- auto-off after 10 minutes, the button switches it on again, the setting is kept
+- AT commands, repeated connections
 
-Version 1.6 (auto-off, LED) has only been tested on a PC so far.
+With version 1.5: original firmware put back, 1.5 installed over it without the button, and the original read back over
+Bluetooth, identical to a backup made through the debug pads. Not tried: the web page on Android, Windows or macOS.
 
 Power consumption has not been measured, and no other APRS receiver has confirmed the transmitted frames.
 
