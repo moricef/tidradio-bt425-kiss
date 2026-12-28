@@ -23,7 +23,7 @@ For the JieLi version, see [PACKET-P/tidradio-bl1-kiss](https://github.com/PACKE
 - short press: on / off; 3 s press while on: accept an update for 2 minutes (blue LED blinks)
 - sleeps between advertisements while nothing is connected
 
-- from 1.4: after an installation over the original firmware, keeps it until `AT+FREE`, so that it can be backed up
+- from 1.5: after an installation over the original firmware, keeps it until `AT+FREE`, so that it can be backed up
 
 One connection at a time. Not included: AT commands from the radio side, battery level, sleep while connected.
 
@@ -33,7 +33,8 @@ One connection at a time. Not included: AT commands from the radio side, battery
 - original to 1.3, and 1.3 to original, over Bluetooth with the case closed
 - AT commands, saved settings, repeated connections
 
-Version 1.4 and the web page have only been tested with a simulated adapter so far.
+The web page has put the original firmware back and installed 1.4 over it. Reading the original back (1.5) has only been
+tested with a simulated adapter so far: 1.4 erases it by mistake.
 
 Power consumption has not been measured, and no other APRS receiver has confirmed the transmitted frames.
 
@@ -88,6 +89,9 @@ Open <http://localhost:8000>, or <http://localhost:8000/?demo> for a simulated a
 `chrome://flags/#enable-experimental-web-platform-features`. Tests: `node --test tests/web.test.mjs tests/page.test.mjs`
 (the second needs Chromium).
 
+On Linux, BlueZ keeps the services of the previous firmware. If the page can't connect after a change of firmware, run
+`bluetoothctl remove ADDRESS`, reload the page and connect again.
+
 ## Tools (Linux, BlueZ, python3-dbus)
 
 ```sh
@@ -96,7 +100,7 @@ Open <http://localhost:8000>, or <http://localhost:8000/?demo> for a simulated a
 ```
 
 The original firmware accepts an update without pairing or a button press. To go back to it you need a backup, which we
-cannot distribute: the web page makes one when it installs version 1.4 or later.
+cannot distribute: the web page makes one when it installs version 1.5 or later.
 
 `tools/dump.py` and `tools/flash.py` read and write the flash through the SWS pad, with
 [selvalt7/esp32-telink-swire-programmer](https://github.com/selvalt7/esp32-telink-swire-programmer) on an ESP32.

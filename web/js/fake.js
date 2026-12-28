@@ -3,7 +3,7 @@
 import { AtChannel } from "./at.js";
 import { crc16, crc32, inspect, ORIGINAL_SIZE } from "./image.js";
 
-export function fakeImage(kind, version = "1.4", size = kind === "original" ? ORIGINAL_SIZE : 44532) {
+export function fakeImage(kind, version = "1.5", size = kind === "original" ? ORIGINAL_SIZE : 44532) {
   const d = new Uint8Array(size), put = (s, at) => { for (let i = 0; i < s.length; i++) d[at + i] = s.charCodeAt(i); };
   for (let i = 32; i < size; i++) d[i] = i * 7 + (i >> 8);
   d[6] = 0x5d; d[7] = 2; put("KNLT", 8); new DataView(d.buffer).setUint32(24, size, true);
@@ -48,7 +48,7 @@ export class FakeKit {
         try {
           if ((last ^ (p[4] | p[5] << 8)) !== 0xffff || last !== rx.next - 1) throw 0;
           const old = this.image; this.image = inspect(Uint8Array.from(rx.data));
-          this.other = old.kind === "original" && this.image.version >= "1.4" ? old.data : null;
+          this.other = old.kind === "original" && this.image.version >= "1.5" ? old.data : null;    // 1.4 erased it
         } catch { /* refused: the previous firmware starts again */ }
         this.seconds = 0; link.close();
       } else if (op !== rx.next || crc16(p.subarray(0, 18)) !== (p[18] | p[19] << 8)) link.close();
@@ -69,7 +69,7 @@ export class FakeKit {
     if (timed && c === "AT+OTA?") return ok(`+OTA: ${this.seconds},${this.other ? 1 : 0}`);
     if (timed && this.other && c === "AT+FREE") { this.other = null; ok(); return this.link.close(); }
     if (timed && this.other && c === "AT+DUMP") {
-      ok(`+DUMP: ${ORIGINAL_SIZE}`); const kept = Uint8Array.from(this.other); kept[8] = 0;
+      ok(`+DUMP: ${ORIGINAL_SIZE}`); const kept = Uint8Array.from(this.other); kept.fill(0, 8, 12);      // as the library does
       const skip = this.gaps-- > 0;
       setTimeout(() => {
         for (let n = 0; 16 * n < kept.length; n++) {

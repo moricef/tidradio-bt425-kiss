@@ -2,6 +2,9 @@
 // What the page does with an adapter, without the page. Works on the real one and on fake.js's.
 import { inspect, packets } from "./image.js";
 export const BAUDS = { 9600: 2, 19200: 4, 38400: 5, 57600: 6, 115200: 7 };
+// BlueZ keeps the services of the previous firmware in its cache, and a page can't clear it.
+const LINUX = /Linux/.test(globalThis.navigator?.userAgent ?? "") && !/Android/.test(navigator.userAgent) ?
+  " On Linux, first make the computer forget the adapter: “bluetoothctl devices” gives its address, then “bluetoothctl remove ADDRESS”." : "";
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export class Kit {
@@ -14,7 +17,7 @@ export class Kit {
       try { return this.link = await this.device.connect(); }
       catch (e) {
         this.log(`connecting, try ${t}: ${e.message}`);
-        if (t >= tries) throw Object.assign(new Error(`Can't connect. ${e.message} Is the adapter on, close by, and not connected to anything else?`), { unreachable: true });
+        if (t >= tries) throw Object.assign(new Error(`Can't connect. ${e.message} Is the adapter on, close by, and not connected to anything else?${LINUX}`), { unreachable: true });
         await this.pause(3000);
       }
     }
@@ -79,7 +82,7 @@ export class Kit {
     this.close(); await this.pause(3000);
     let i;
     try { i = await this.identify(6); }
-    catch (e) { this.log(e.message); throw new Error("The firmware was sent, but this page can't read which one runs now. Reload the page and connect again: it then goes on from there."); }
+    catch (e) { this.log(e.message); throw new Error("The firmware was sent, but this page can't read which one runs now. Reload the page and connect again: it then goes on from there." + LINUX); }
     if (image.kind === "kiss" ? i.kiss !== image.version : !i.original) throw new Error("The adapter refused the new firmware and keeps its previous one.");
     return i;
   }

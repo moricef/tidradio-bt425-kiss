@@ -34,7 +34,7 @@ static u8 line_len, line_ready, out_len, out_pos, resetting;
 static u32 reset_tick;
 
 /* After an installation over Bluetooth, the previous firmware is still in the other slot, less
- * the first byte of its signature. If it is the original one, keep it until AT+FREE: AT+DUMP
+ * its 4-byte signature, cleared by ota_set_flag(). If it is the original one, keep it until AT+FREE: AT+DUMP
  * then is its owner's only chance to back it up without opening the case. */
 u8 ota_kept;
 static u32 dump_pos = ORIGINAL;
@@ -43,7 +43,7 @@ void ota_prepare(void)
 {
 	u8 head[20]; /* from offset 8: signature, then the size at offset 24 */
 	flash_read_page(ota_program_offset + 8, sizeof(head), head);
-	ota_kept = head[1] == 'N' && head[2] == 'L' && head[3] == 'T' && head[16] == (ORIGINAL & 255) &&
+	ota_kept = !head[0] && !head[1] && !head[2] && !head[3] && head[16] == (ORIGINAL & 255) &&
 		   head[17] == ORIGINAL >> 8 && !head[18] && !head[19];
 	if (!ota_kept)
 		blc_ota_initOtaServer_module(); /* clears the slot */
@@ -201,7 +201,7 @@ static int run(const char *cmd)
 	if (!*cmd)
 		return 1;
 	if ((p = after(cmd, "+GMR")) && (!*p || *p == '?')) {
-		put("\r\n+VERSION: K1 KISS 1.4\r\n");
+		put("\r\n+VERSION: K1 KISS 1.5\r\n");
 		return 1;
 	}
 	if ((p = after(cmd, "+NAME"))) {

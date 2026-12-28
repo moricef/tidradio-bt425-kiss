@@ -41,7 +41,7 @@ export class AtChannel {
       } finally { this.on = () => {}; }
     }
     if (have.size < BLOCKS) throw new Error("The original firmware couldn't be read completely.");
-    image[8] = 0x4b;                           // the update clears this byte to retire the old image
+    image.set([0x4b, 0x4e, 0x4c, 0x54], 8);    // "KNLT": the update clears it to retire the old image
     return image.slice(0, ORIGINAL_SIZE);
   }
 }

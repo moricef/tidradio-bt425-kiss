@@ -33,7 +33,7 @@ int main(void) {
 	memcpy(flash + 0x1F000, "\x66\x55\x44\x33\x22\x11", 6);
 	restart();
 	assert(at_baud() == 38400 && at_power() == 182 && !memcmp(at_scan, "\x08\x09K1 KISS", 9));
-	IS("AT\r\n", OK); IS("AT+GMR\r\n", "\r\n+VERSION: K1 KISS 1.4\r\n" OK);
+	IS("AT\r\n", OK); IS("AT+GMR\r\n", "\r\n+VERSION: K1 KISS 1.5\r\n" OK);
 	IS("AT+BAUD?\r\n", "\r\n+BAUD: 38400bps\r\n" OK); IS("AT+NAME?\r\n", "\r\n+NAME: K1 KISS\r\n" OK);
 	IS("AT+LBDADDR?\r\n", "\r\n+LBDADDR: 112233445566\r\n" OK); IS("AT+RFPW?\r\n", "\r\n+RFPW: 24\r\n" OK);
 	at_paint_stack(); stack_area[200] = 0; IS("AT+STACK?\r\n", "\r\n+STACK: 200\r\n" OK);
@@ -57,11 +57,13 @@ int main(void) {
 		restart(); cleared = 0; ota_prepare(); assert(!ota_kept && cleared == 1);
 		IS("AT+OTA?\r\n", "\r\n+OTA: 7,0\r\n" OK); IS("AT+DUMP\r\n", ERR); IS("AT+FREE\r\n", ERR);
 		for (u32 i = 0; i < ORIGINAL; i++) slot[i] = i * 7 + (i >> 8);
-		memcpy(slot + 8, "\0NLT", 4); memcpy(slot + 24, "\xab\xab\0\0", 4);
+		memset(slot + 8, 0, 4) /* as ota_set_flag() does */; memcpy(slot + 24, "\xab\xab\0\0", 4);
 		ota_prepare(); assert(!ota_kept && cleared == 2);            /* another size: ours */
 		memcpy(slot + 24, "\xd4\xee\0\0", 4);
 		ota_prepare(); assert(ota_kept && cleared == 2);
 		IS("AT+OTA?\r\n", "\r\n+OTA: 7,1\r\n" OK);
+		memcpy(slot + 8, "KNLT", 4); ota_prepare(); assert(!ota_kept && cleared == 3); cleared = 2; /* never retired */
+		memset(slot + 8, 0, 4); ota_prepare(); assert(ota_kept);
 		const char head[] = "\r\n+DUMP: 61140\r\n" OK;
 		total = 0; at("AT+DUMP\r\n"); assert(at_busy());
 		for (int i = 0; i < 9000 && at_busy(); i++) { busy = i % 3 == 0; at_poll(); }

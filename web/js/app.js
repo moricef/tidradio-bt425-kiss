@@ -5,7 +5,7 @@ import { inspect } from "./image.js";
 import { BAUDS, Kit } from "./kit.js";
 const $ = id => document.getElementById(id), show = (id, on = true) => { $(id).hidden = !on; };
 const q = new URLSearchParams(location.search), demo = q.has("demo");
-const KEEPS_ORIGINAL = "1.4";                  // from this version on, the original can be read back
+const KEEPS_ORIGINAL = "1.5";                  // from this version on, the original can be read back
 let kit = null, busy = false, list = [], lines = [], fileFor = null, fake = null;
 
 const log = s => { lines.push(`${new Date().toTimeString().slice(0, 8)} ${s}`); $("log").textContent = lines.join("\n"); };
@@ -15,7 +15,7 @@ const compare = (a, b) => { const x = a.split(".").map(Number), y = b.split(".")
 async function getList() {
   if (demo) {
     const F = await import("./fake.js"), kind = q.get("demo");
-    list = ["1.5", "1.4"].map(v => ({ version: v, data: F.fakeImage("kiss", v) }));
+    list = ["1.6", "1.5"].map(v => ({ version: v, data: F.fakeImage("kiss", v) }));
     fake = window.fakeKit = new F.FakeKit(kind ? F.fakeImage("kiss", kind) : F.fakeImage("original"), { ms: Number(q.get("ms") ?? 2) });
     window.fakeOriginal = F.fakeImage("original");
     return;

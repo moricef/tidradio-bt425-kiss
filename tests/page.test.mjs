@@ -46,7 +46,7 @@ test("first installation, backup saved, then back to the original", async () => 
   await open("?demo&ms=0"); await shot("1-start"); await click("#connect"); await until(seen("#install"));
   assert.match(await js("document.querySelector('#info').textContent"), /LT807.*TIDRADIO KIT/); assert.ok(!await js(seen("#settings"))); assert.ok(!await js(seen("#restore"))); await shot("2-original");
   await click("#install"); await until(seen("#save")); assert.ok(await js("document.querySelector('#go').disabled")); await shot("3-save");
-  await click("#have"); await click("#go"); await until(seen("#result.ok")); assert.match(await result(), /KISS 1\.5 is running/); await shot("4-done");
+  await click("#have"); await click("#go"); await until(seen("#result.ok")); assert.match(await result(), /KISS 1\.6 is running/); await shot("4-done");
   const saved = readdirSync(dir).filter(n => /^bt425-original-.*\.bin$/.test(n)); assert.equal(saved.length, 1); assert.equal(readFileSync(join(dir, saved[0])).length, 61140);
   assert.ok(await js("window.fakeKit.other === null"));
   await click("#restore"); await file("window.fakeOriginal"); await until(seen("#press")); await shot("5-button");
@@ -61,7 +61,7 @@ test("update from 1.3, wrong files, settings", async () => {
   await open("?demo=1.3&ms=0"); await click("#connect"); await until(seen("#install"));
   await click("#choose"); await file("new Uint8Array(5000)"); await until(seen("#result.error")); assert.match(await result(), /isn't a firmware file/); await until("!document.querySelector('#choose').disabled");
   await click("#choose"); await file("window.fakeOriginal"); await until("document.querySelector('#result').textContent.includes('original firmware')"); await until("!document.querySelector('#install').disabled");
-  await click("#install"); await until(seen("#blinks")); await sleep(1600); await click("#blinks"); await until(seen("#result.ok")); assert.match(await result(), /KISS 1\.5/);
+  await click("#install"); await until(seen("#blinks")); await sleep(1600); await click("#blinks"); await until(seen("#result.ok")); assert.match(await result(), /KISS 1\.6/);
   await js("document.querySelector('#name').value='TEST'"); await js("document.querySelector('#baud').value='9600'"); await click("#settings button"); await until("document.querySelector('#saved').textContent === 'Saved.'");
   assert.equal(await js("window.fakeKit.set.name + window.fakeKit.set.baud"), "TEST9600"); assert.deepEqual(errors, []);
 });
