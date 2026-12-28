@@ -54,13 +54,14 @@ test("first installation, backup saved, then back to the original", async () => 
 });
 test("backup postponed: updates blocked, then done", async () => {
   await open("?demo&ms=0"); await click("#connect"); await until(seen("#install")); await click("#install"); await until(seen("#save")); await click("#later"); await until(seen("#result.ok"));
-  assert.ok(await js(seen("#backup"))); for (const b of ["install", "choose", "restore"]) assert.ok(!await js(seen("#" + b)), b);
+  assert.ok(await js(seen("#backup"))); for (const b of ["install", "restore"]) assert.ok(!await js(seen("#" + b)), b);
   await click("#backup"); await until(seen("#save")); await click("#have"); await click("#go"); await until(seen("#result.ok")); assert.ok(await js(seen("#restore"))); assert.deepEqual(errors, []);
 });
 test("update from 1.3, wrong files, settings", async () => {
   await open("?demo=1.3&ms=0"); await click("#connect"); await until(seen("#install"));
-  await click("#choose"); await file("new Uint8Array(5000)"); await until(seen("#result.error")); assert.match(await result(), /isn't a firmware file/); await until("!document.querySelector('#choose').disabled");
-  await click("#choose"); await file("window.fakeOriginal"); await until("document.querySelector('#result').textContent.includes('original firmware')"); await until("!document.querySelector('#install').disabled");
+  await click("#restore"); await file("new Uint8Array(5000)"); await until(seen("#result.error")); assert.match(await result(), /isn't a firmware file/); await until("!document.querySelector('#restore').disabled");
+  await js("import('./js/fake.js').then(F => { window.kissFile = F.fakeImage('kiss', '1.3'); })");                     // only the original can be put back
+  await click("#restore"); await file("window.kissFile"); await until("document.querySelector('#result').textContent.includes(\"doesn't hold the original\")"); await until("!document.querySelector('#install').disabled");
   await click("#install"); await until(seen("#blinks")); await sleep(1600); await click("#blinks"); await until(seen("#result.ok")); assert.match(await result(), /KISS 1\.6/);
   await js("document.querySelector('#name').value='TEST'"); await js("document.querySelector('#baud').value='9600'"); await js("document.querySelector('#autooff').value='30'"); await click("#settings button"); await until("document.querySelector('#saved').textContent === 'Saved.'");
   assert.equal(await js("window.fakeKit.set.name + window.fakeKit.set.baud + window.fakeKit.set.off"), "TEST960030"); assert.deepEqual(errors, []);

@@ -87,7 +87,7 @@ tests/run.sh    # host tests, no hardware or SDK needed
 name and baud rate. The original firmware can't be read before it is replaced: the page reads it back right after.
 
 ```sh
-web/build.sh [IMAGE...]     # without an image, the user chooses a file
+web/build.sh [IMAGE]     # the latest one; without it, the page only puts the original firmware back
 python3 -m http.server -b 127.0.0.1 -d build/web 8000
 ```
 

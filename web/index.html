@@ -21,7 +21,7 @@
   <div class="alert alert-danger" id="unsupported" hidden>This browser can't use Bluetooth. Open this page in Chrome or Edge on a computer or an Android phone.</div>
   <div class="alert alert-info" id="demo" hidden>Demo: this is a simulated adapter. Nothing real is changed.</div>
 
-  <div class="alert alert-info" id="nofirmware" hidden><strong>The firmware can't be downloaded here yet.</strong> It contains Telink's Bluetooth library, whose licence is unclear: we have asked Telink. Until then this page only installs a file you already have. You can <a href="?demo">try it with a simulated adapter</a>.</div>
+  <div class="alert alert-info" id="nofirmware" hidden><strong>This copy of the page holds no KISS firmware.</strong> It can only put the original firmware back.</div>
 
   <section class="card mb-3" aria-labelledby="h-unit">
     <h2 class="card-header h5" id="h-unit">Status</h2>
@@ -35,17 +35,12 @@
   <section class="card mb-3" id="firmware" aria-labelledby="h-fw" hidden>
     <h2 class="card-header h5" id="h-fw">Firmware</h2>
     <div class="card-body">
-      <div class="mb-3" id="versions" hidden>
-        <label class="form-label" for="version">Version</label>
-        <select class="form-select" id="version"></select>
-      </div>
       <p id="what"></p>
       <div class="d-flex flex-wrap gap-2">
         <button id="install" class="btn btn-primary"></button>
         <button id="backup" class="btn btn-primary">Save the original firmware</button>
-        <button id="choose" class="btn btn-outline-secondary">Install from a file…</button>
         <button id="restore" class="btn btn-outline-secondary">Put the original back…</button>
-        <input id="file" type="file" accept=".bin" aria-label="Firmware file" hidden>
+        <input id="file" type="file" accept=".bin" aria-label="Backup of the original firmware" hidden>
       </div>
     </div>
   </section>

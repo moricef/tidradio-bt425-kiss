@@ -5,8 +5,7 @@ import { inspect } from "./image.js";
 import { AUTO_OFF, BAUDS, Kit } from "./kit.js";
 const $ = id => document.getElementById(id), show = (id, on = true) => { $(id).hidden = !on; };
 const q = new URLSearchParams(location.search), demo = q.has("demo");
-const KEEPS_ORIGINAL = "1.5";                  // from this version on, the original can be read back
-let kit = null, busy = false, list = [], lines = [], fileFor = null, fake = null;
+let kit = null, busy = false, latest = null, lines = [], fake = null;
 
 const log = s => { lines.push(`${new Date().toTimeString().slice(0, 8)} ${s}`); $("log").textContent = lines.join("\n"); };
 const compare = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
@@ -15,13 +14,13 @@ const compare = (a, b) => { const x = a.split(".").map(Number), y = b.split(".")
 async function getList() {
   if (demo) {
     const F = await import("./fake.js"), kind = q.get("demo");
-    list = ["1.6", "1.5"].map(v => ({ version: v, data: F.fakeImage("kiss", v) }));
+    latest = { version: "1.6", data: F.fakeImage("kiss", "1.6") };
     fake = window.fakeKit = new F.FakeKit(kind ? F.fakeImage("kiss", kind) : F.fakeImage("original"), { ms: Number(q.get("ms") ?? 2) });
     window.fakeOriginal = F.fakeImage("original");
     return;
   }
   const r = await fetch("firmware/releases.json", { cache: "no-cache" }).catch(() => null);
-  if (r?.ok) list = (await r.json()).releases.sort((a, b) => compare(b.version, a.version));
+  if (r?.ok) latest = (await r.json()).releases.sort((a, b) => compare(b.version, a.version))[0] ?? null;
 }
 async function load(r) {
   if (!r.data) {
@@ -35,18 +34,16 @@ async function load(r) {
 }
 
 // ---- what is shown ----
-const picked = () => list.find(r => r.version === $("version").value);
 function offer() {
   const i = kit?.info; if (!i) return;
-  const p = picked(), c = i.kiss && p ? compare(p.version, i.kiss) : 1, tooOld = i.original && p && compare(p.version, KEEPS_ORIGINAL) < 0;
+  const p = latest, c = i.kiss && p ? compare(p.version, i.kiss) : 1;
   $("what").textContent = !i.known ? "This page doesn't know this adapter's firmware, so it leaves it alone." :
     i.kept ? "The adapter still holds the original firmware. Save it first: updates are blocked until then." :
-    tooOld ? "This version can't give the original firmware back. Choose a newer one." :
     i.original ? "The original firmware is replaced, then read back from the adapter and saved as a file." :
-    !p ? "" : c > 0 ? "" : c < 0 ? "This version is older than the installed one." : "This version is installed.";
+    !p || c > 0 ? "" : "The latest version is installed.";
   $("install").textContent = p ? `Install KISS ${p.version}` : "Install";
-  show("install", i.known && !i.kept && !!p && c !== 0 && !tooOld); show("backup", i.kept);
-  show("choose", i.known && !i.kept); show("restore", !!i.kiss && !i.kept); show("versions", i.known && !i.kept && list.length > 0);
+  show("install", i.known && !i.kept && !!p && c > 0); show("backup", i.kept);
+  show("restore", !!i.kiss && !i.kept);
 }
 function render() {
   const i = kit?.info ?? null;
@@ -66,7 +63,7 @@ function render() {
   controls();
 }
 function controls() {
-  for (const id of ["connect", "install", "backup", "choose", "restore", "version", "name", "baud", "autooff"]) $(id).disabled = busy;
+  for (const id of ["connect", "install", "backup", "restore", "name", "baud", "autooff"]) $(id).disabled = busy;
   $("settings").querySelector("button").disabled = busy; if (!demo && !supported()) $("connect").disabled = true;
 }
 function start(title, names) {
@@ -116,8 +113,6 @@ async function saveOriginal(n) {               // steps n and n+1: read, then sa
 const running = () => `KISS ${kit.info.kiss} is running. In your KISS app, choose “${kit.info.name}”.`;
 async function install(image) {
   const first = kit.info.original;
-  if (image.kind !== "kiss") throw new Error("This file holds the original firmware. Use “Put the original back”.");
-  if (first && compare(image.version, KEEPS_ORIGINAL) < 0) throw new Error(`Version ${image.version} can't give the original firmware back. Use ${KEEPS_ORIGINAL} or newer.`);
   start(`Install KISS ${image.version}`, first ? ["Send the firmware", "Read the original firmware back", "Save it"] : ["Open the update window", "Send the firmware"]);
   if (!first) { step(0); await button(); }
   step(first ? 0 : 1, true); await kit.send(image, progress);
@@ -139,19 +134,16 @@ $("connect").onclick = () => run(async () => {
   try { dev = demo ? fake : await choose(); } catch (e) { if (e.name === "NotFoundError") { $("hint").textContent = "No adapter chosen."; return; } throw e; }
   kit?.close(); kit = new Kit(dev, log, demo ? ms => new Promise(r => setTimeout(r, ms / 50)) : undefined); await kit.identify();
   log(JSON.stringify({ ...kit.info, name: undefined }));
-  $("version").replaceChildren(...list.map(r => new Option(r.date ? `${r.version} (${r.date})` : r.version, r.version)));
 }, m => { kit?.close(); kit = null; start("Connect", []); end(m, false); $("hint").textContent = "Switch the adapter on, and close other apps that use it."; });
-$("version").onchange = offer;
-$("install").onclick = () => run(async () => install(await load(picked())), failed);
+$("install").onclick = () => run(async () => install(await load(latest)), failed);
 $("backup").onclick = () => run(async () => {
   start("Save the original firmware", ["Read it from the adapter", "Save it"]); const freed = await saveOriginal(0); step(2);
   end(freed ? "Done. The adapter accepts updates again." : "The original firmware is still on the adapter.", true);
 }, failed);
-$("choose").onclick = () => { fileFor = install; $("file").click(); };
-$("restore").onclick = () => { fileFor = restore; $("file").click(); };
+$("restore").onclick = () => $("file").click();
 $("file").onchange = e => {
-  const f = e.target.files[0], job = fileFor; e.target.value = "";
-  if (f) run(async () => { start(f.name, []); await job(inspect(new Uint8Array(await f.arrayBuffer()))); }, failed);
+  const f = e.target.files[0]; e.target.value = "";
+  if (f) run(async () => { start(f.name, []); await restore(inspect(new Uint8Array(await f.arrayBuffer()))); }, failed);
 };
 $("have").onchange = e => { $("go").disabled = !e.target.checked; };
 $("settings").onsubmit = e => {
@@ -162,5 +154,5 @@ $("copy").onclick = () => navigator.clipboard.writeText(lines.join("\n"));
 
 show("demo", demo); show("unsupported", !demo && !supported()); busy = true; controls();
 getList().catch(e => log(e.message)).finally(() => {
-  show("nofirmware", !list.length);
+  show("nofirmware", !latest);
   busy = false; controls(); document.body.dataset.ready = "1"; });
