@@ -32,7 +32,13 @@ One connection at a time. Not included: AT commands from the radio side, battery
 
 ## Verified on the adapter
 
-With version 1.6, on one adapter:
+With version 1.7, on one adapter, with the web page (Chromium on Linux, BlueZ 5.82):
+
+- original firmware put back, then 1.7 installed over it without the button; the page reconnects by itself both times
+- original read back over Bluetooth, identical to a backup made through the debug pads
+- transmit with APRS Connect and a Quansheng UV-K1
+
+With version 1.6, on the same adapter:
 
 - receive and transmit with APRS Connect and a Quansheng UV-K1
 - update from 1.5 with the web page (Chromium on Linux)
