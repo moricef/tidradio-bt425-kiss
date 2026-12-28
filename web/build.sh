@@ -4,9 +4,9 @@
 # With an image (bt425-kiss.bin) it offers it, 1.5 or later: earlier ones lose the original firmware. Only for private use while Telink's licence is unclear: see README.md.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); out=$here/../build/web
+(($# <= 1)) || { echo "One image: the latest"; exit 1; }
 rm -rf "$out"; mkdir -p "$out"
 cp -r "$here"/{index.html,style.css,js,vendor,licences} "$out/"
-(($# <= 1)) || { echo "One image: the latest"; exit 1; }
 if (($#)); then
     mkdir "$out/firmware"
     python3 -I - "$out/firmware" "$@" <<'P'
