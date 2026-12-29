@@ -160,11 +160,12 @@
   * ---------------------------------------------*/
 -#define SPP_RXFIFO_SIZE		64
 -#define SPP_RXFIFO_NUM		2
-+#define SPP_RXFIFO_SIZE		80
-+#define SPP_RXFIFO_NUM		16
++#define SPP_RXFIFO_SIZE		352 /* one uninterrupted burst per slot: must hold the longest KISS frame */
++#define SPP_RXFIFO_NUM		4
  
- #define SPP_TXFIFO_SIZE		64
+-#define SPP_TXFIFO_SIZE		64
 -#define SPP_TXFIFO_NUM		8
++#define SPP_TXFIFO_SIZE		16 /* unused: spp.c has its own queue */
 +#define SPP_TXFIFO_NUM		2
  
  #define UART_DATA_LEN    64      // data max 252

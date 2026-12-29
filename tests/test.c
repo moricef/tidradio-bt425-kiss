@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
-my_fifo_t spp_rx_fifo={.size=80,.num=16};
+my_fifo_t spp_rx_fifo={.size=RX_SIZE,.num=RX_NUM};
 static attribute_t *att;
 static unsigned route, received, sent, busy, closed, chunks;
 static u8 air[2048], wire[2048];
@@ -66,16 +66,16 @@ static void reset(unsigned rx) {
     assert(bridge_route()==route);
 }
 
+/* Like the hardware: the DMA changes slot only when the line goes idle, so an
+ * uninterrupted burst fills one slot and the rest is lost. An 80-byte slot was
+ * seen to keep 72 bytes. */
 static void uart_in(const u8 *p, unsigned n) {
-    while(n){
-        unsigned amount=n>64 ? 64:n;
-        u8 *slot=spp_rx_fifo.data[spp_rx_fifo.wptr++%16];
-        slot[0]=amount;
-        slot[1]=0;
-        memcpy(slot+4,p,amount);
-        p+=amount;
-        n-=amount;
-    }
+    assert((u8)(spp_rx_fifo.wptr-spp_rx_fifo.rptr)<RX_NUM-1);
+    u8 *slot=spp_rx_fifo.data[spp_rx_fifo.wptr++%RX_NUM];
+    if(n>RX_SIZE-8) n=RX_SIZE-8;
+    slot[0]=(u8)n;
+    slot[1]=n>>8;
+    memcpy(slot+4,p,n);
 }
 
 static void ble_in(const u8 *p, unsigned n, unsigned tx) {
@@ -97,7 +97,8 @@ static void check_channel(unsigned rx) {
     assert(att[rx-1].pAttrValue[1]==rx && att[rx+2].pAttrValue[1]==rx+3);
     for(unsigned trial=0;trial<35;trial++){
         received=sent=0;
-        uart_in(payload,sizeof payload);
+        uart_in(payload,330);
+        uart_in(payload+330,330);
         busy=3;
         ble_in(payload,sizeof payload,rx+3);
         for(unsigned i=0;i<64;i++){
@@ -125,6 +126,22 @@ int main(void) {
     bridge_poll(); bridge_poll();
     assert(received==39 && chunks==2 && !memcmp(frame,air,39));
     puts("PASS N0CALL key 2 replay: 39 bytes in 20 + 19");
+    /* Longest frame of the K1: FEND, command, 328 bytes, FEND, sent in one burst. */
+    u8 longest[331];
+    for(unsigned i=0;i<sizeof longest;i++) longest[i]=(u8)(i%191);
+    longest[0]=longest[330]=0xc0;
+    for(unsigned n=73;n<=sizeof longest;n+=86){
+        reset(KISS_RX);
+        uart_in(longest,n-1);
+        uart_in(longest+330,1);
+        for(int i=0;i<40;i++) bridge_poll();
+        assert(!closed && received==n && !memcmp(longest,air,n-1) && air[n-1]==0xc0);
+    }
+    reset(KISS_RX);
+    uart_in(longest,sizeof longest);
+    for(int i=0;i<40;i++) bridge_poll();
+    assert(!closed && received==sizeof longest && !memcmp(longest,air,received));
+    puts("PASS 331-byte KISS frame received in one burst");
     reset(KISS_RX);
     ble_in(frame,39,NUS_TX);
     bridge_poll();

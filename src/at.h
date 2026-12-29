@@ -1,8 +1,8 @@
 /* AT commands on FF22 (answers on FF21), as on the original firmware, and saved settings. */
 #pragma once
 #define NAME_MAX 18
-#define KIT_VERSION "1.7"
-#define KIT_VERSION_BYTES 'K','I','S','S',' ','1','.','7'
+#define KIT_VERSION "1.8"
+#define KIT_VERSION_BYTES 'K','I','S','S',' ','1','.','8'
 extern unsigned char at_name[NAME_MAX], at_scan[NAME_MAX + 2];
 void at_load(void);
 void at_reset(void);

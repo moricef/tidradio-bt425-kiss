@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export ASAN_OPTIONS=detect_leaks=0
-san="-g -fsanitize=address,undefined -fno-sanitize-recover=all -I. -I../src"
+rx() { sed -nE "s/^\+#define SPP_RXFIFO_$1[[:space:]]+([0-9]+).*/\1/p" ../sdk.patch; }
+san="-DRX_SIZE=$(rx SIZE) -DRX_NUM=$(rx NUM) -g -fsanitize=address,undefined -fno-sanitize-recover=all -I. -I../src"
 gcc -std=c11 -O1 -DBRIDGE_TEST -Wall -Wextra -Werror $san test.c ../src/app_att.c ../src/spp.c -o "$tmp/bridge"
 gcc -Wall -DPOWER_TEST $san test_power.c -o "$tmp/power"
 gcc -Wall -DPOWER_TEST -DKIT_OTA $san test_at.c -o "$tmp/at"

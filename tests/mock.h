@@ -20,7 +20,8 @@ typedef struct __attribute__((packed)) {
     u8 value[20];
 } rf_packet_att_write_t;
 typedef struct { u32 len; u8 data[70]; } uart_data_t;
-typedef struct { u8 size, num, rptr, wptr; u8 data[16][80]; } my_fifo_t;
+/* RX_SIZE and RX_NUM come from sdk.patch, see run.sh. */
+typedef struct { u32 size; u8 num, rptr, wptr; u8 data[RX_NUM][RX_SIZE]; } my_fifo_t;
 #define TELINK_SPP_DATA_OTA 0x12,0x2B,0x0d,0x0c,0x0b,0x0a,9,8,7,6,5,4,3,2,1,0
 #define UART_CONVERT(x) (x)
 #define BLS_CONN_HANDLE 1

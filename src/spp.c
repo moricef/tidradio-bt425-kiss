@@ -14,7 +14,7 @@ volatile u8 isUartTxDone=1, bridge_rx_overflow;
 u8 bridge_active; /* data went through; cleared by the LED */
 static uart_data_t dma_tx __attribute__((aligned(4)));
 #ifdef KIT_OTA
-static u8 to_uart[768]; /* 16 KB of RAM: leave room for the stack */
+static u8 to_uart[688]; /* 16 KB of RAM: leave room for the stack */
 #else
 static u8 to_uart[1024];
 #endif
