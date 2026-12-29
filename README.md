@@ -26,11 +26,18 @@ For the JieLi version, see [PACKET-P/tidradio-bl1-kiss](https://github.com/PACKE
   accepts an update
 - sleeps between advertisements while nothing is connected
 
+- from 1.8: KISS frames from the radio pass whole up to 331 bytes; earlier versions cut them after 72 bytes
 - from 1.5: after an installation over the original firmware, keeps it until `AT+FREE`, so that it can be backed up
 
 One connection at a time. Not included: AT commands from the radio side, battery level, sleep while connected.
 
 ## Verified on the adapter
+
+With version 1.8, on one adapter, with the web page (Chromium on Linux):
+
+- original firmware put back from 1.7, then 1.8 installed over it, original read back
+- receive with Graywolf over BlueZ and a Quansheng UV-K1: a 104-byte KISS frame received whole on 144.800 MHz.
+  Longer frames were only tried in the host tests
 
 With version 1.7, on one adapter, with the web page (Chromium on Linux, BlueZ 5.82):
 
